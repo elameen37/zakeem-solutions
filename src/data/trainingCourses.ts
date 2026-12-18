@@ -213,7 +213,7 @@ export const AUTHORITATIVE_TRAINING_COURSES: readonly AuthoritativeTrainingCours
   },
   {
     id: "futureready-ai-web-dev",
-    title: "FutureReadyAI and Web Development using AI",
+    title: "FutureReadyAI and Web Development",
     shortTag: "Mastery Track",
     badge: "Mastery Track",
     category: "dual",
@@ -277,6 +277,6 @@ export const AUTHORITATIVE_TRAINING_COURSE_TITLES = [
   "Web Development Using WordPress and AI",
   "Data Analysis",
   "Digital Literacy and FutureReadyAI",
-  "FutureReadyAI and Web Development using AI",
+  "FutureReadyAI and Web Development",
   "Customized Training",
 ] as const;

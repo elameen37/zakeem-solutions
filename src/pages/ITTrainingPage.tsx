@@ -551,7 +551,7 @@ export const ITTrainingPage: React.FC = () => {
                   <p className="text-xs text-slate-300">This is to certify that</p>
                   <p className="text-lg font-bold text-white font-serif">Candidate Name</p>
                   <p className="text-xs text-slate-300">has successfully completed the live online programme</p>
-                  <p className="text-sm font-semibold text-[#e57804]">FutureReadyAI and Web Development using AI</p>
+                  <p className="text-sm font-semibold text-[#e57804]">FutureReadyAI and Web Development</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[10px] font-mono text-slate-400">

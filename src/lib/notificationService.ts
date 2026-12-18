@@ -514,7 +514,9 @@ export interface DispatchTrainingNotificationsParams {
   email?: string;
   organizationName?: string;
   businessEmail?: string;
+  mobileNumber?: string;
   course: string;
+  trainingMode?: "online" | "onsite";
   customTrainingRequest?: string;
   preferredStartDate: string;
   trainingDays: string[];
@@ -566,7 +568,9 @@ export async function dispatchTrainingApplicationNotifications(
       email: params.email ? sanitizeEmailHeaderValue(params.email) : undefined,
       organizationName: params.organizationName ? sanitizeEmailHeaderValue(params.organizationName) : undefined,
       businessEmail: params.businessEmail ? sanitizeEmailHeaderValue(params.businessEmail) : undefined,
+      mobileNumber: params.mobileNumber ? sanitizeEmailHeaderValue(params.mobileNumber) : undefined,
       course: sanitizeEmailHeaderValue(params.course),
+      trainingMode: params.trainingMode === "onsite" ? "onsite" : "online",
       customTrainingRequest: params.customTrainingRequest ? sanitizeEmailHeaderValue(params.customTrainingRequest) : undefined,
       preferredStartDate: sanitizeEmailHeaderValue(params.preferredStartDate),
       trainingDays: params.trainingDays,
@@ -603,7 +607,9 @@ export async function dispatchTrainingApplicationNotifications(
       templateData: {
         applicationReference: cleanRef,
         applicantType: params.applicantType,
+        mobileNumber: params.mobileNumber ? sanitizeEmailHeaderValue(params.mobileNumber) : undefined,
         course: sanitizeEmailHeaderValue(params.course),
+        trainingMode: params.trainingMode === "onsite" ? "onsite" : "online",
         preferredStartDate: sanitizeEmailHeaderValue(params.preferredStartDate),
         trainingDays: params.trainingDays,
         sessionDurationMinutes: duration,
@@ -629,6 +635,74 @@ export async function dispatchTrainingApplicationNotifications(
   }
 
   return { internalResult, applicantResult };
+}
+
+export interface DispatchWebsiteFeedbackParams {
+  referenceId: string;
+  name: string;
+  email: string;
+  category: string;
+  message: string;
+  pageContext?: string;
+  submittedAt?: string;
+}
+
+/**
+ * Dispatches website feedback to info@zakeemsolutions.com (with sanitized visitor Reply-To)
+ * and sends a professional automatic acknowledgement from info@zakeemsolutions.com to the visitor.
+ */
+export async function dispatchWebsiteFeedbackNotifications(
+  params: DispatchWebsiteFeedbackParams
+): Promise<{
+  internalResult: NotificationDispatchResult;
+  acknowledgementResult: NotificationDispatchResult;
+}> {
+  const cleanRef = sanitizeEmailHeaderValue(params.referenceId);
+  const cleanName = sanitizeEmailHeaderValue(params.name).slice(0, 120);
+  const cleanEmail = sanitizeEmailHeaderValue(params.email).toLowerCase().slice(0, 254);
+  const cleanCategory = sanitizeEmailHeaderValue(params.category).slice(0, 80);
+  const cleanPage = params.pageContext ? sanitizeEmailHeaderValue(params.pageContext).slice(0, 200) : "/";
+  const cleanMessage = (params.message || "").replace(/\r\n/g, "\n").trim().slice(0, 2500);
+  const submittedAt = params.submittedAt || new Date().toISOString();
+
+  // 1. Internal delivery strictly to info@zakeemsolutions.com (never arbitrary relay)
+  const internalResult = await dispatchNotification({
+    eventType: "website_feedback_internal",
+    recipientEmail: "info@zakeemsolutions.com",
+    recipientName: "Zakeem Solutions Team",
+    replyTo: cleanEmail,
+    subject: `[Website Feedback] ${cleanCategory} — ${cleanRef}`,
+    templateData: {
+      referenceId: cleanRef,
+      senderName: cleanName,
+      senderEmail: cleanEmail,
+      category: cleanCategory,
+      message: cleanMessage,
+      pageContext: cleanPage,
+      submittedAt,
+    },
+    referenceId: cleanRef,
+    idempotencyKey: generateNotificationIdempotencyKey("feedback_internal", cleanRef),
+  });
+
+  // 2. Automatic acknowledgement to the visitor from info@zakeemsolutions.com
+  const acknowledgementResult = await dispatchNotification({
+    eventType: "website_feedback_acknowledgement",
+    recipientEmail: cleanEmail,
+    recipientName: cleanName || "Valued Visitor",
+    subject: `Thank you for your feedback — Zakeem Solutions (${cleanRef})`,
+    templateData: {
+      referenceId: cleanRef,
+      senderName: cleanName,
+      category: cleanCategory,
+      pageContext: cleanPage,
+      submittedAt,
+    },
+    referenceId: cleanRef,
+    idempotencyKey: generateNotificationIdempotencyKey("feedback_ack", cleanRef),
+  });
+
+  return { internalResult, acknowledgementResult };
 }
 
 

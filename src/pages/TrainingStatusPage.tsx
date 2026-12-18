@@ -132,7 +132,17 @@ export const TrainingStatusPage: React.FC = () => {
           bannerClass: "border-emerald-500/30 bg-emerald-500/5",
           icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />,
           overviewDescription:
-            "Application officially confirmed! Cohort onboarding and virtual classroom credentials will be dispatched prior to your start date.",
+            "Application confirmed! Final admissions verification is in progress prior to full enrollment.",
+        };
+      case "fully_admitted":
+        return {
+          label: "Fully Admitted",
+          badgeLabel: "Fully Admitted",
+          badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+          bannerClass: "border-cyan-500/30 bg-cyan-500/5",
+          icon: <CheckCircle2 className="w-4 h-4 text-cyan-400" />,
+          overviewDescription:
+            "Congratulations! You are Fully Admitted to Zakeem IT Training. Onboarding credentials and schedule details will be shared prior to your start date.",
         };
       case "cancelled":
         return {

@@ -29,6 +29,7 @@ interface DispatchRequestBody {
   eventType?: string;
   recipientEmail?: string;
   recipientName?: string;
+  replyTo?: string;
   subject?: string;
   htmlContent?: string;
   textContent?: string;
@@ -55,6 +56,16 @@ function isValidEmail(email: string): boolean {
   const clean = email.trim();
   if (clean.includes("\r") || clean.includes("\n")) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean);
+}
+
+function escapeHtml(val: string): string {
+  if (!val || typeof val !== "string") return "";
+  return val
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function maskEmailForLogs(email: string): string {
@@ -311,7 +322,9 @@ function renderTemplate(
         ? (templateData.organizationName as string) || "Corporate Applicant"
         : (templateData.fullName as string) || "Individual Applicant";
       const email = (templateData.email as string) || (templateData.businessEmail as string) || "";
+      const mobileNumber = (templateData.mobileNumber as string) || "Not provided";
       const course = (templateData.course as string) || "IT Training";
+      const trainingMode = templateData.trainingMode === "onsite" ? "Onsite (In-Person Cohort)" : "Online (Live / Structured)";
       const customRequest = templateData.customTrainingRequest as string | undefined;
       const startDate = (templateData.preferredStartDate as string) || "TBD";
       const days = Array.isArray(templateData.trainingDays)
@@ -323,25 +336,27 @@ function renderTemplate(
 
       const subject = `New Zakeem IT Training Application — ${ref}`;
       const customSection = customRequest
-        ? `<div class="info-row"><span class="info-label">Custom Request</span><span class="info-val">${customRequest}</span></div>`
+        ? `<div class="info-row"><span class="info-label">Custom Request</span><span class="info-val">${escapeHtml(customRequest)}</span></div>`
         : "";
 
       const body = `
         <h1>New IT Training Application</h1>
-        <p>A new candidate application has been submitted for <strong>Zakeem IT Training</strong> (Fully Online Programme).</p>
+        <p>A new candidate application has been submitted for <strong>Zakeem IT Training</strong>.</p>
         <div class="info-card">
-          <div class="info-row"><span class="info-label">Application Reference</span><span class="info-val">${ref}</span></div>
+          <div class="info-row"><span class="info-label">Application Reference</span><span class="info-val">${escapeHtml(ref)}</span></div>
           <div class="info-row"><span class="info-label">Applicant Type</span><span class="info-val">${isOrg ? "Organization" : "Individual"}</span></div>
-          <div class="info-row"><span class="info-label">${isOrg ? "Organization Name" : "Candidate Name"}</span><span class="info-val">${entityName}</span></div>
-          <div class="info-row"><span class="info-label">Contact Email</span><span class="info-val">${email}</span></div>
-          <div class="info-row"><span class="info-label">Selected Course</span><span class="info-val">${course}</span></div>
+          <div class="info-row"><span class="info-label">${isOrg ? "Organization Name" : "Candidate Name"}</span><span class="info-val">${escapeHtml(entityName)}</span></div>
+          <div class="info-row"><span class="info-label">Contact Email</span><span class="info-val">${escapeHtml(email)}</span></div>
+          <div class="info-row"><span class="info-label">Mobile Number</span><span class="info-val">${escapeHtml(mobileNumber)}</span></div>
+          <div class="info-row"><span class="info-label">Selected Course</span><span class="info-val">${escapeHtml(course)}</span></div>
+          <div class="info-row"><span class="info-label">Training Mode</span><span class="info-val">${escapeHtml(trainingMode)}</span></div>
           ${customSection}
-          <div class="info-row"><span class="info-label">Preferred Start Date</span><span class="info-val">${startDate}</span></div>
-          <div class="info-row"><span class="info-label">Training Days</span><span class="info-val">${days}</span></div>
+          <div class="info-row"><span class="info-label">Preferred Start Date</span><span class="info-val">${escapeHtml(startDate)}</span></div>
+          <div class="info-row"><span class="info-label">Training Days</span><span class="info-val">${escapeHtml(days)}</span></div>
           <div class="info-row"><span class="info-label">Duration</span><span class="info-val">2 hours per session</span></div>
-          <div class="info-row"><span class="info-label">Preferred Time</span><span class="info-val">${time} (${tz})</span></div>
-          <div class="info-row"><span class="info-label">Acknowledgement</span><span class="info-val">Accepted (Fully Online & Certificate Terms)</span></div>
-          <div class="info-row"><span class="info-label">Submission Timestamp</span><span class="info-val">${submittedAt}</span></div>
+          <div class="info-row"><span class="info-label">Preferred Time</span><span class="info-val">${escapeHtml(time)} (${escapeHtml(tz)})</span></div>
+          <div class="info-row"><span class="info-label">Acknowledgement</span><span class="info-val">Accepted (Schedule &amp; Certificate Terms)</span></div>
+          <div class="info-row"><span class="info-label">Submission Timestamp</span><span class="info-val">${escapeHtml(submittedAt)}</span></div>
         </div>
       `;
 
@@ -350,7 +365,9 @@ function renderTemplate(
         `Applicant Type: ${isOrg ? "Organization" : "Individual"}\n` +
         `Name / Organization: ${entityName}\n` +
         `Email: ${email}\n` +
+        `Mobile Number: ${mobileNumber}\n` +
         `Selected Course: ${course}\n` +
+        `Training Mode: ${trainingMode}\n` +
         (customRequest ? `Custom Training Request: ${customRequest}\n` : "") +
         `Preferred Start Date: ${startDate}\n` +
         `Training Days: ${days}\n` +
@@ -385,6 +402,7 @@ function renderTemplate(
       const time = (templateData.preferredTime as string) || "10:00";
       const tz = (templateData.timezone as string) || "Africa/Lagos (WAT)";
       const isConfirmed = templateData.isConfirmed === true || templateData.status === "confirmed";
+      const trainingMode = templateData.trainingMode === "onsite" ? "Onsite (In-Person Cohort)" : "Online (Live / Structured)";
 
       const origin = (templateData.origin as string) || "https://www.zakeemsolutions.com";
       const statusUrl = (templateData.statusUrl as string) || `${origin}/training/status?ref=${encodeURIComponent(ref)}`;
@@ -394,23 +412,23 @@ function renderTemplate(
         : `Zakeem IT Training Application Received — ${ref}`;
       const heading = isConfirmed ? "Application Confirmed" : "Application Received";
       const introMessage = isConfirmed
-        ? `We are pleased to inform you that Zakeem Solutions has officially <strong>confirmed</strong> your training application for <strong>${course}</strong>.`
-        : `Thank you for applying to <strong>Zakeem IT Training</strong>. We have received your application for <strong>${course}</strong>.`;
+        ? `We are pleased to inform you that Zakeem Solutions has officially <strong>confirmed</strong> your training application for <strong>${escapeHtml(course)}</strong>.`
+        : `Thank you for applying to <strong>Zakeem IT Training</strong>. We have received your application for <strong>${escapeHtml(course)}</strong>.`;
 
       const body = `
         <h1>${heading}</h1>
-        <p>Hello ${safeName},</p>
+        <p>Hello ${escapeHtml(safeName)},</p>
         <p>${introMessage}</p>
-        <p><strong>Training is fully online</strong> with live structured instruction delivered by Zakeem senior technical leads.</p>
+        <p>Selected delivery mode: <strong>${escapeHtml(trainingMode)}</strong> with structured instruction delivered by Zakeem senior technical leads.</p>
         <div class="info-card">
-          <div class="info-row"><span class="info-label">Application Reference</span><span class="info-val">${ref}</span></div>
+          <div class="info-row"><span class="info-label">Application Reference</span><span class="info-val">${escapeHtml(ref)}</span></div>
           <div class="info-row"><span class="info-label">Applicant Type</span><span class="info-val">${isOrg ? "Organization" : "Individual"}</span></div>
-          <div class="info-row"><span class="info-label">Enrolled Course</span><span class="info-val">${course}</span></div>
-          <div class="info-row"><span class="info-label">Delivery Mode</span><span class="info-val">Fully Online (Live / Structured)</span></div>
-          <div class="info-row"><span class="info-label">Preferred Start Date</span><span class="info-val">${startDate}</span></div>
-          <div class="info-row"><span class="info-label">Weekly Schedule</span><span class="info-val">${days}</span></div>
+          <div class="info-row"><span class="info-label">Enrolled Course</span><span class="info-val">${escapeHtml(course)}</span></div>
+          <div class="info-row"><span class="info-label">Delivery Mode</span><span class="info-val">${escapeHtml(trainingMode)}</span></div>
+          <div class="info-row"><span class="info-label">Preferred Start Date</span><span class="info-val">${escapeHtml(startDate)}</span></div>
+          <div class="info-row"><span class="info-label">Weekly Schedule</span><span class="info-val">${escapeHtml(days)}</span></div>
           <div class="info-row"><span class="info-label">Session Duration</span><span class="info-val">2 hours per session (${duration} mins)</span></div>
-          <div class="info-row"><span class="info-label">Preferred Time</span><span class="info-val">${time} (${tz})</span></div>
+          <div class="info-row"><span class="info-label">Preferred Time</span><span class="info-val">${escapeHtml(time)} (${escapeHtml(tz)})</span></div>
           ${isConfirmed ? `<div class="info-row"><span class="info-label">Admissions Status</span><span class="info-val" style="color: #10b981; font-weight: bold;">Confirmed</span></div>` : ""}
         </div>
         <div style="background: rgba(229, 120, 4, 0.1); border: 1px solid rgba(229, 120, 4, 0.3); border-radius: 8px; padding: 14px; margin: 20px 0; font-size: 13px; color: #f3f4f6;">
@@ -430,7 +448,7 @@ function renderTemplate(
         `- Application Reference: ${ref}\n` +
         `- Applicant Type: ${isOrg ? "Organization" : "Individual"}\n` +
         `- Enrolled Course: ${course}\n` +
-        `- Delivery Mode: Fully Online (Live / Structured)\n` +
+        `- Delivery Mode: ${trainingMode}\n` +
         `- Preferred Start Date: ${startDate}\n` +
         `- Weekly Schedule: ${days}\n` +
         `- Session Duration: 2 hours per session (${duration} mins)\n` +
@@ -453,6 +471,72 @@ function renderTemplate(
           bodyContent: body,
           ctaText: "Check Application Status",
           ctaUrl: statusUrl,
+          referenceBadge: ref,
+        }),
+        text,
+      };
+    }
+
+    case "website_feedback_internal": {
+      const ref = sanitizeHeader((templateData.referenceId as string) || "ZFB-WEB");
+      const senderName = sanitizeHeader((templateData.senderName as string) || "Website Visitor");
+      const senderEmail = sanitizeHeader((templateData.senderEmail as string) || "");
+      const category = sanitizeHeader((templateData.category as string) || "General Feedback");
+      const pageContext = sanitizeHeader((templateData.pageContext as string) || "/");
+      const rawMessage = String(templateData.message || "").slice(0, 2500);
+      const submittedAt = sanitizeHeader((templateData.submittedAt as string) || new Date().toISOString());
+
+      const subject = `[Website Feedback] ${category} — ${ref}`;
+      const body = `
+        <h1>New Website Feedback Submission</h1>
+        <p>A visitor has submitted feedback through the Zakeem Solutions website widget.</p>
+        <div class="info-card">
+          <div class="info-row"><span class="info-label">Reference ID</span><span class="info-val">${escapeHtml(ref)}</span></div>
+          <div class="info-row"><span class="info-label">Category</span><span class="info-val">${escapeHtml(category)}</span></div>
+          <div class="info-row"><span class="info-label">Sender Name</span><span class="info-val">${escapeHtml(senderName)}</span></div>
+          <div class="info-row"><span class="info-label">Reply-To Email</span><span class="info-val">${escapeHtml(senderEmail)}</span></div>
+          <div class="info-row"><span class="info-label">Page Context</span><span class="info-val">${escapeHtml(pageContext)}</span></div>
+          <div class="info-row"><span class="info-label">Submitted At</span><span class="info-val">${escapeHtml(submittedAt)}</span></div>
+        </div>
+        <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px; white-space: pre-wrap; font-size: 14px; color: #f8fafc;">${escapeHtml(rawMessage)}</div>
+      `;
+
+      const text = `New Website Feedback (${ref})\n\nCategory: ${category}\nSender: ${senderName} <${senderEmail}>\nPage: ${pageContext}\nSubmitted: ${submittedAt}\n\nMessage:\n${rawMessage}`;
+      return {
+        subject,
+        html: buildEmailHtml({
+          title: subject,
+          preheader: `Website feedback (${category}) from ${senderName}`,
+          bodyContent: body,
+          referenceBadge: ref,
+        }),
+        text,
+      };
+    }
+
+    case "website_feedback_acknowledgement": {
+      const ref = sanitizeHeader((templateData.referenceId as string) || "ZFB-WEB");
+      const category = sanitizeHeader((templateData.category as string) || "General Feedback");
+      const submittedAt = sanitizeHeader((templateData.submittedAt as string) || new Date().toISOString());
+      const subject = `Thank you for your feedback — Zakeem Solutions (${ref})`;
+      const body = `
+        <h1>We Have Received Your Feedback</h1>
+        <p>Hello ${escapeHtml(safeName)},</p>
+        <p>Thank you for sharing your feedback with Zakeem Solutions. We have received your message and appreciate you taking the time to help us improve. Our team will review your submission.</p>
+        <div class="info-card">
+          <div class="info-row"><span class="info-label">Reference ID</span><span class="info-val">${escapeHtml(ref)}</span></div>
+          <div class="info-row"><span class="info-label">Category</span><span class="info-val">${escapeHtml(category)}</span></div>
+          <div class="info-row"><span class="info-label">Received At</span><span class="info-val">${escapeHtml(submittedAt)}</span></div>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8;">This is an automated acknowledgement confirming receipt of your message. If your enquiry requires a follow-up, a member of our team will contact you.</p>
+      `;
+      const text = `Hello ${safeName},\n\nThank you for sharing your feedback with Zakeem Solutions. We have received your message and appreciate you taking the time to help us improve. Our team will review your submission.\n\nReference ID: ${ref}\nCategory: ${category}\nReceived At: ${submittedAt}\n\nZakeem Solutions Limited\ninfo@zakeemsolutions.com`;
+      return {
+        subject,
+        html: buildEmailHtml({
+          title: subject,
+          preheader: `Thank you for sharing your feedback with Zakeem Solutions (${ref})`,
+          bodyContent: body,
           referenceBadge: ref,
         }),
         text,
@@ -487,6 +571,7 @@ async function sendViaResend(params: {
   apiKey: string;
   from: string;
   to: string;
+  replyTo?: string;
   subject: string;
   html: string;
   text: string;
@@ -503,6 +588,7 @@ async function sendViaResend(params: {
       body: JSON.stringify({
         from: params.from,
         to: [params.to],
+        ...(params.replyTo && isValidEmail(params.replyTo) ? { reply_to: sanitizeHeader(params.replyTo) } : {}),
         subject: params.subject,
         html: params.html,
         text: params.text,
@@ -772,6 +858,8 @@ serve(async (req: Request) => {
       "commercial_pilot_welcome",
       "lead_welcome",
       "booking_confirmed",
+      "website_feedback_internal",
+      "website_feedback_acknowledgement",
     ];
 
     if (action === "dispatch") {
@@ -920,14 +1008,24 @@ serve(async (req: Request) => {
     // -------------------------------------------------------------------------
     const {
       eventType = "transactional_notification",
-      recipientEmail,
+      recipientEmail: rawRecipientEmail,
       recipientName = "Valued Partner",
+      replyTo: rawReplyTo,
       subject: reqSubject,
       templateData = {},
       referenceId,
       bookingId,
       idempotencyKey,
     } = body;
+
+    // Anti-relay protection: internal feedback notifications ALWAYS route exclusively to info@zakeemsolutions.com
+    const recipientEmail =
+      eventType === "website_feedback_internal"
+        ? "info@zakeemsolutions.com"
+        : rawRecipientEmail;
+
+    const sanitizedReplyTo =
+      rawReplyTo && isValidEmail(rawReplyTo) ? sanitizeHeader(rawReplyTo) : undefined;
 
     if (!recipientEmail || !isValidEmail(recipientEmail)) {
       return new Response(
@@ -936,11 +1034,12 @@ serve(async (req: Request) => {
       );
     }
 
-    // Render Email Template
+    // Never allow public/anon callers to inject raw HTML/text bodies (forces verified templates only)
+    const allowCustomBody = Boolean(isAdmin);
     const template = renderTemplate(eventType, recipientName, templateData);
     const finalSubject = sanitizeHeader(reqSubject || template.subject);
-    const finalHtml = body.htmlContent || template.html;
-    const finalText = body.textContent || template.text;
+    const finalHtml = allowCustomBody && body.htmlContent ? body.htmlContent : template.html;
+    const finalText = allowCustomBody && body.textContent ? body.textContent : template.text;
 
     // Determine Provider with Environment Awareness
     // Hierarchy: explicitly requested provider -> Mailtrap in dev/QA -> Resend in prod -> SendGrid -> fail truthfully
@@ -966,6 +1065,7 @@ serve(async (req: Request) => {
         apiKey: resendApiKey,
         from: fromAddress,
         to: recipientEmail,
+        replyTo: sanitizedReplyTo,
         subject: finalSubject,
         html: finalHtml,
         text: finalText,

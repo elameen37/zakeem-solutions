@@ -26,28 +26,44 @@ import {
   ShieldCheck,
   Layers,
   Sparkles,
+  Phone,
+  IdCard,
+  Award,
+  UserPlus,
+  Link2,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminPagination } from "@/components/admin/AdminPagination";
+import { StudentIDCardModal } from "@/components/training/StudentIDCardModal";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import {
   ApplicantType,
   TRAINING_COURSES,
+  TRAINING_CRM_CONTACT_ROLES,
+  TRAINING_CRM_CONTACT_ROLE_LABELS,
   TrainingApplicationFilter,
   TrainingApplicationRecord,
   TrainingApplicationStatus,
   TrainingCourse,
+  TrainingCrmCandidateMatch,
+  TrainingCrmContactRole,
   TrainingKPIStats,
+  TrainingMode,
 } from "@/types/training";
 import {
   addAdminTrainingNote,
   confirmAdminTrainingApplication,
+  createAndLinkCrmContactForTraining,
+  findCrmContactCandidatesForTraining,
+  generateAdminStudentId,
+  getAdminPassportSignedUrl,
   getAdminTrainingApplications,
   getAdminTrainingApplicationById,
+  linkTrainingApplicationToCrmContact,
   retryOrganizationTrainingCRM,
   updateAdminTrainingStatus,
 } from "@/lib/trainingService";
@@ -63,6 +79,7 @@ export const AdminTrainingPage: React.FC = () => {
     submitted: 0,
     inReview: 0,
     confirmed: 0,
+    fullyAdmitted: 0,
     cancelled: 0,
     organizations: 0,
     individuals: 0,
@@ -76,6 +93,7 @@ export const AdminTrainingPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<"all" | TrainingApplicationStatus>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | ApplicantType>("all");
   const [courseFilter, setCourseFilter] = useState<"all" | TrainingCourse>("all");
+  const [modeFilter, setModeFilter] = useState<"all" | TrainingMode>("all");
   const [crmFilter, setCrmFilter] = useState<"all" | "linked" | "unlinked">("all");
 
   // Pagination
@@ -87,6 +105,25 @@ export const AdminTrainingPage: React.FC = () => {
   const [selectedApp, setSelectedApp] = useState<TrainingApplicationRecord | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [copiedStudentId, setCopiedStudentId] = useState(false);
+
+  // Passport Signed URL (Admin-only, short-lived)
+  const [passportSignedUrl, setPassportSignedUrl] = useState<string | null>(null);
+
+  // Student ID & Card State
+  const [isGeneratingStudentId, setIsGeneratingStudentId] = useState(false);
+  const [showStudentIdCardModal, setShowStudentIdCardModal] = useState(false);
+
+  // CRM Contact & Decision-Maker Linking State
+  const [crmCandidates, setCrmCandidates] = useState<TrainingCrmCandidateMatch[]>([]);
+  const [isCrmAmbiguous, setIsCrmAmbiguous] = useState(false);
+  const [isSearchingCrm, setIsSearchingCrm] = useState(false);
+  const [selectedCrmRole, setSelectedCrmRole] = useState<TrainingCrmContactRole>("applicant");
+  const [isLinkingCrmContact, setIsLinkingCrmContact] = useState(false);
+  const [showCreateCrmContact, setShowCreateCrmContact] = useState(false);
+  const [newContactName, setNewContactName] = useState("");
+  const [newContactEmail, setNewContactEmail] = useState("");
+  const [newContactJobTitle, setNewContactJobTitle] = useState("");
 
   // Note State
   const [newNote, setNewNote] = useState("");
@@ -114,6 +151,7 @@ export const AdminTrainingPage: React.FC = () => {
         status: statusFilter,
         applicantType: typeFilter,
         course: courseFilter,
+        trainingMode: modeFilter,
         crmStatus: crmFilter,
       };
 
@@ -129,7 +167,7 @@ export const AdminTrainingPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, statusFilter, typeFilter, courseFilter, crmFilter]);
+  }, [searchQuery, statusFilter, typeFilter, courseFilter, modeFilter, crmFilter]);
 
   useEffect(() => {
     loadApplications();
@@ -173,10 +211,34 @@ export const AdminTrainingPage: React.FC = () => {
     };
   }, [selectedAppRef]);
 
+  // Load signed passport photograph URL for authorized admins when selectedApp changes
+  useEffect(() => {
+    setPassportSignedUrl(null);
+    setCrmCandidates([]);
+    setIsCrmAmbiguous(false);
+    setShowCreateCrmContact(false);
+    if (selectedApp?.crmContactRole) {
+      setSelectedCrmRole(selectedApp.crmContactRole);
+    } else {
+      setSelectedCrmRole("applicant");
+    }
+
+    if (!selectedApp?.passportPhotoPath || !isAdmin) return;
+    let mounted = true;
+    getAdminPassportSignedUrl(selectedApp.passportPhotoPath).then((res) => {
+      if (mounted && res.success && res.signedUrl) {
+        setPassportSignedUrl(res.signedUrl);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [selectedApp?.applicationReference, selectedApp?.passportPhotoPath, selectedApp?.crmContactRole, isAdmin]);
+
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, typeFilter, courseFilter, crmFilter]);
+  }, [searchQuery, statusFilter, typeFilter, courseFilter, modeFilter, crmFilter]);
 
   // Paginated records
   const paginatedApplications = useMemo(() => {
@@ -352,11 +414,170 @@ export const AdminTrainingPage: React.FC = () => {
     }
   };
 
+  // Status Action: Mark Fully Admitted (strictly from confirmed)
+  const handleMarkFullyAdmitted = async () => {
+    if (!selectedApp || selectedApp.status !== "confirmed") return;
+    setIsLoadingDetail(true);
+    setError(null);
+    try {
+      const res = await updateAdminTrainingStatus({
+        idOrRef: selectedApp.applicationReference,
+        newStatus: "fully_admitted",
+        actor: user?.email || "admin",
+      });
+
+      if (res.success && res.application) {
+        setSelectedApp(res.application);
+        setSuccessMessage(
+          `Application ${selectedApp.applicationReference} is now Fully Admitted. Student ID generation is unlocked.`
+        );
+        await loadApplications();
+      } else {
+        setError(res.error || "Failed to transition status to Fully Admitted.");
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error transitioning status.");
+    } finally {
+      setIsLoadingDetail(false);
+    }
+  };
+
+  // Student ID Action: Generate Student ID (strictly requires fully_admitted)
+  const handleGenerateStudentId = async () => {
+    if (!selectedApp || selectedApp.status !== "fully_admitted") return;
+    setIsGeneratingStudentId(true);
+    setError(null);
+    try {
+      const res = await generateAdminStudentId({
+        applicationReference: selectedApp.applicationReference,
+        actor: user?.email || "admin",
+      });
+
+      if (res.success && res.application && res.studentId) {
+        setSelectedApp(res.application);
+        setSuccessMessage(
+          res.idempotent
+            ? `Student ID ${res.studentId} already issued for this student.`
+            : `Student ID ${res.studentId} generated successfully (valid for 1 calendar year).`
+        );
+        await loadApplications();
+      } else {
+        setError(res.error || "Unable to generate Student ID.");
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error generating Student ID.");
+    } finally {
+      setIsGeneratingStudentId(false);
+    }
+  };
+
+  const handleCopyStudentId = (studentId: string) => {
+    navigator.clipboard.writeText(studentId);
+    setCopiedStudentId(true);
+    setTimeout(() => setCopiedStudentId(false), 2000);
+  };
+
+  // CRM Contact Candidate Lookup
+  const handleFindCrmCandidates = async () => {
+    if (!selectedApp) return;
+    setIsSearchingCrm(true);
+    setError(null);
+    try {
+      const res = await findCrmContactCandidatesForTraining(selectedApp);
+      if (res.success) {
+        setCrmCandidates(res.candidates);
+        setIsCrmAmbiguous(res.isAmbiguous);
+        if (res.candidates.length === 0) {
+          setNewContactName(
+            selectedApp.applicantType === "organization"
+              ? `${selectedApp.organizationName || ""} Contact`.trim()
+              : selectedApp.fullName || ""
+          );
+          setNewContactEmail(
+            selectedApp.applicantType === "organization"
+              ? selectedApp.businessEmail || ""
+              : selectedApp.email || ""
+          );
+          setShowCreateCrmContact(true);
+        }
+      } else {
+        setError(res.error || "CRM contact search failed.");
+      }
+    } finally {
+      setIsSearchingCrm(false);
+    }
+  };
+
+  const handleLinkExistingCrmContact = async (candidate: TrainingCrmCandidateMatch) => {
+    if (!selectedApp) return;
+    setIsLinkingCrmContact(true);
+    setError(null);
+    try {
+      const res = await linkTrainingApplicationToCrmContact({
+        applicationReference: selectedApp.applicationReference,
+        organizationId: candidate.organizationId || selectedApp.crmOrganizationId || null,
+        contactId: candidate.contactId,
+        contactRole: selectedCrmRole,
+        actor: user?.email || "admin",
+      });
+      if (res.success && res.application) {
+        setSelectedApp({
+          ...res.application,
+          crmContactName: candidate.fullName,
+          crmContactEmail: candidate.email,
+          crmOrganizationName: candidate.organizationName || res.application.crmOrganizationName,
+        });
+        setSuccessMessage(
+          `Linked ${selectedApp.applicationReference} to CRM contact ${candidate.fullName} as ${TRAINING_CRM_CONTACT_ROLE_LABELS[selectedCrmRole]}.`
+        );
+        await loadApplications();
+      } else {
+        setError(res.error || "Failed to link CRM contact.");
+      }
+    } finally {
+      setIsLinkingCrmContact(false);
+    }
+  };
+
+  const handleCreateAndLinkCrmContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedApp) return;
+    setIsLinkingCrmContact(true);
+    setError(null);
+    try {
+      const res = await createAndLinkCrmContactForTraining({
+        applicationReference: selectedApp.applicationReference,
+        organizationId: selectedApp.crmOrganizationId || null,
+        fullName: newContactName,
+        email: newContactEmail,
+        phone: selectedApp.mobileNumber,
+        jobTitle: newContactJobTitle,
+        contactRole: selectedCrmRole,
+        actor: user?.email || "admin",
+      });
+      if (res.success && res.application) {
+        setSelectedApp({
+          ...res.application,
+          crmContactName: newContactName,
+          crmContactEmail: newContactEmail,
+        });
+        setShowCreateCrmContact(false);
+        setSuccessMessage(`Created and linked CRM contact "${newContactName}" (${TRAINING_CRM_CONTACT_ROLE_LABELS[selectedCrmRole]}).`);
+        await loadApplications();
+      } else {
+        setError(res.error || "Failed to create CRM contact.");
+      }
+    } finally {
+      setIsLinkingCrmContact(false);
+    }
+  };
+
   const clearFilters = () => {
     setSearchQuery("");
     setStatusFilter("all");
     setTypeFilter("all");
     setCourseFilter("all");
+    setModeFilter("all");
     setCrmFilter("all");
   };
 
@@ -365,6 +586,7 @@ export const AdminTrainingPage: React.FC = () => {
     statusFilter !== "all" ||
     typeFilter !== "all" ||
     courseFilter !== "all" ||
+    modeFilter !== "all" ||
     crmFilter !== "all";
 
   // Helpers for badges
@@ -376,6 +598,8 @@ export const AdminTrainingPage: React.FC = () => {
         return <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-wider text-sky-500 border-sky-500/30 bg-sky-500/10">In Review</Badge>;
       case "confirmed":
         return <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-wider text-emerald-500 border-emerald-500/30 bg-emerald-500/10">Confirmed</Badge>;
+      case "fully_admitted":
+        return <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-wider text-cyan-500 border-cyan-500/30 bg-cyan-500/10">Fully Admitted</Badge>;
       case "cancelled":
         return <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-wider text-red-500 border-red-500/30 bg-red-500/10">Cancelled</Badge>;
     }
@@ -542,6 +766,7 @@ export const AdminTrainingPage: React.FC = () => {
                 <option value="submitted">Submitted</option>
                 <option value="in_review">In Review</option>
                 <option value="confirmed">Confirmed</option>
+                <option value="fully_admitted">Fully Admitted</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
@@ -578,7 +803,24 @@ export const AdminTrainingPage: React.FC = () => {
 
           {/* Secondary filter & reset */}
           <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-200 dark:border-white/5 text-xs font-mono">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-slate-400">Delivery Mode:</span>
+              {(["all", "online", "onsite"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setModeFilter(m)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg transition-colors capitalize",
+                    modeFilter === m
+                      ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 font-medium"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  )}
+                >
+                  {m === "all" ? "All Modes" : m}
+                </button>
+              ))}
+              <span className="text-slate-300 dark:text-white/10">|</span>
               <span className="text-slate-400">CRM Link:</span>
               <button
                 type="button"
@@ -950,6 +1192,33 @@ export const AdminTrainingPage: React.FC = () => {
                     </div>
                   </div>
                 )}
+
+                {/* Mobile Number & Authorized Admin Passport Photo */}
+                <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                      <Phone className="w-3.5 h-3.5 text-[#e57804]" />
+                      <span>Mobile Number:</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {selectedApp.mobileNumber || "Not provided"}
+                      </span>
+                    </div>
+                    {selectedApp.passportPhotoPath && (
+                      <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                        Private passport photograph stored (admin signed access)
+                      </div>
+                    )}
+                  </div>
+                  {isAdmin && (passportSignedUrl || selectedApp.passportPhotoPreviewDataUrl) && (
+                    <div className="w-16 h-20 rounded-lg overflow-hidden border border-slate-300 dark:border-white/20 shrink-0 bg-slate-100 dark:bg-[#040e1d]">
+                      <img
+                        src={passportSignedUrl || selectedApp.passportPhotoPreviewDataUrl}
+                        alt="Applicant passport photograph"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* TRAINING SPECIFICATIONS */}
@@ -973,7 +1242,11 @@ export const AdminTrainingPage: React.FC = () => {
                   )}
                   <div className="flex justify-between pt-2">
                     <span className="text-slate-500 dark:text-slate-400">Delivery Mode:</span>
-                    <span className="text-emerald-500 font-semibold">Fully Online (Live / Structured)</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold capitalize">
+                      {selectedApp.trainingMode === "onsite"
+                        ? "Onsite (In-Person Cohort)"
+                        : "Online (Live / Structured)"}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Preferred Start Date:</span>
@@ -1039,6 +1312,26 @@ export const AdminTrainingPage: React.FC = () => {
                         <span className="text-slate-500 dark:text-slate-400">CRM Lead ID:</span>
                         <span className="text-slate-800 dark:text-slate-200">{selectedApp.crmLeadId}</span>
                       </div>
+                      {selectedApp.crmOrganizationName && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 dark:text-slate-400">Organization:</span>
+                          <span className="text-slate-900 dark:text-white font-semibold">{selectedApp.crmOrganizationName}</span>
+                        </div>
+                      )}
+                      {selectedApp.crmContactName && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 dark:text-slate-400">Linked Contact:</span>
+                          <span className="text-slate-900 dark:text-white font-semibold">{selectedApp.crmContactName}</span>
+                        </div>
+                      )}
+                      {selectedApp.crmContactRole && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500 dark:text-slate-400">Contact Role:</span>
+                          <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 font-semibold">
+                            {TRAINING_CRM_CONTACT_ROLE_LABELS[selectedApp.crmContactRole]}
+                          </span>
+                        </div>
+                      )}
                       {selectedApp.crmLeadStatus && (
                         <div className="flex justify-between items-center">
                           <span className="text-slate-500 dark:text-slate-400">Lead Status:</span>
@@ -1081,7 +1374,217 @@ export const AdminTrainingPage: React.FC = () => {
                     <span>Individual Candidate — Direct Training (No Corporate CRM Record)</span>
                   </div>
                 )}
+
+                {/* Authorized Admin Contact / Decision-Maker Matching & Linking Controls */}
+                {isAdmin && (
+                  <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-white/10 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <select
+                        aria-label="CRM Contact Relationship Role"
+                        value={selectedCrmRole}
+                        onChange={(e) => setSelectedCrmRole(e.target.value as TrainingCrmContactRole)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-[#06152b] border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white"
+                      >
+                        {TRAINING_CRM_CONTACT_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            Role: {TRAINING_CRM_CONTACT_ROLE_LABELS[r]}
+                          </option>
+                        ))}
+                      </select>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleFindCrmCandidates}
+                        disabled={isSearchingCrm}
+                        className="h-8 text-[11px] font-mono gap-1.5"
+                      >
+                        <Link2 className="w-3.5 h-3.5 text-[#e57804]" />
+                        <span>{isSearchingCrm ? "Searching CRM..." : "Match / Link CRM Contact"}</span>
+                      </Button>
+                    </div>
+
+                    {isCrmAmbiguous && (
+                      <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-700 dark:text-amber-300">
+                        Multiple CRM contact candidates found. Review carefully before linking — automatic merge is disabled.
+                      </div>
+                    )}
+
+                    {crmCandidates.length > 0 && (
+                      <div className="space-y-2">
+                        {crmCandidates.map((cand) => (
+                          <div
+                            key={cand.contactId}
+                            className="p-2.5 rounded-lg bg-white dark:bg-[#06152b] border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 text-xs font-mono"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900 dark:text-white truncate">
+                                {cand.fullName}
+                              </div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                {cand.email} {cand.organizationName ? `• ${cand.organizationName}` : ""} ({cand.matchReason})
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => handleLinkExistingCrmContact(cand)}
+                              disabled={isLinkingCrmContact}
+                              className="h-7 text-[11px] bg-[#e57804] text-white shrink-0"
+                            >
+                              Link
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {showCreateCrmContact && (
+                      <form
+                        onSubmit={handleCreateAndLinkCrmContact}
+                        className="p-3 rounded-lg bg-white dark:bg-[#06152b] border border-slate-200 dark:border-white/10 space-y-2 text-xs font-mono"
+                      >
+                        <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <UserPlus className="w-3.5 h-3.5 text-[#e57804]" />
+                          <span>Create &amp; Link Authorized CRM Contact</span>
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Contact Full Name"
+                          value={newContactName}
+                          onChange={(e) => setNewContactName(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded bg-slate-50 dark:bg-[#081c38] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="email"
+                          required
+                          placeholder="Contact Email"
+                          value={newContactEmail}
+                          onChange={(e) => setNewContactEmail(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded bg-slate-50 dark:bg-[#081c38] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Job Title (optional)"
+                          value={newContactJobTitle}
+                          onChange={(e) => setNewContactJobTitle(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded bg-slate-50 dark:bg-[#081c38] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowCreateCrmContact(false)}
+                            className="h-7 text-[11px]"
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={isLinkingCrmContact}
+                            className="h-7 text-[11px] bg-[#e57804] text-white"
+                          >
+                            {isLinkingCrmContact ? "Creating..." : "Create & Link"}
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
               </div>
+
+              {/* STUDENT IDENTITY & ID CARD (STRICTLY RENDERED ONLY WHEN status === "fully_admitted") */}
+              {selectedApp.status === "fully_admitted" && (
+                <div
+                  data-testid="student-id-section"
+                  className="p-4 rounded-xl border border-cyan-500/30 bg-cyan-500/5 space-y-3"
+                >
+                  <div className="text-xs font-mono font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <IdCard className="w-4 h-4 text-cyan-500" />
+                      <span>Student Identity &amp; ID Card (Fully Admitted)</span>
+                    </span>
+                    <Badge variant="outline" className="text-[10px] border-cyan-500/40 text-cyan-600 dark:text-cyan-300">
+                      Eligible
+                    </Badge>
+                  </div>
+
+                  {selectedApp.studentId ? (
+                    <div className="space-y-3 text-xs font-mono">
+                      <div className="p-3 rounded-lg bg-white dark:bg-[#06152b] border border-cyan-500/25 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 uppercase">Generated Student ID</div>
+                          <div className="text-base font-extrabold text-slate-900 dark:text-white tracking-wider">
+                            {selectedApp.studentId}
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleCopyStudentId(selectedApp.studentId!)}
+                          className="h-8 text-xs gap-1.5"
+                        >
+                          {copiedStudentId ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedStudentId ? "Copied" : "Copy ID"}</span>
+                        </Button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div className="p-2 rounded bg-white/70 dark:bg-[#06152b] border border-slate-200 dark:border-white/10">
+                          <span className="text-slate-500 dark:text-slate-400 block">Issue Date</span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {selectedApp.studentIdIssuedAt
+                              ? new Date(selectedApp.studentIdIssuedAt).toLocaleDateString("en-GB")
+                              : "—"}
+                          </span>
+                        </div>
+                        <div className="p-2 rounded bg-white/70 dark:bg-[#06152b] border border-slate-200 dark:border-white/10">
+                          <span className="text-slate-500 dark:text-slate-400 block">Expiry Date (1 Year)</span>
+                          <span className="font-semibold text-[#e57804]">
+                            {selectedApp.studentIdExpiresAt
+                              ? new Date(selectedApp.studentIdExpiresAt).toLocaleDateString("en-GB")
+                              : "—"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setShowStudentIdCardModal(true)}
+                        className="w-full min-h-[44px] font-mono text-xs gap-1.5"
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>View / Print Student ID Card</span>
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 text-xs font-mono">
+                      <p className="text-slate-600 dark:text-slate-300">
+                        This applicant is <strong>Fully Admitted</strong>. Generate an official, unique Zakeem IT Training Student ID (1 calendar year validity).
+                      </p>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={handleGenerateStudentId}
+                        disabled={isGeneratingStudentId}
+                        data-testid="generate-student-id-btn"
+                        className="w-full min-h-[44px] font-mono text-xs gap-1.5"
+                      >
+                        <IdCard className="w-4 h-4" />
+                        <span>{isGeneratingStudentId ? "Generating Student ID..." : "Generate Student ID"}</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* ADMIN NOTES */}
               <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-[#081c38]/40">
@@ -1198,11 +1701,45 @@ export const AdminTrainingPage: React.FC = () => {
                     </Button>
                   </>
                 )}
+                {selectedApp.status === "confirmed" && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowCancelModal(true)}
+                      disabled={isLoadingDetail}
+                      className="font-mono text-xs text-red-600 hover:text-red-700 dark:text-red-400 hover:bg-red-500/10 border-red-200 dark:border-red-900/40"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleMarkFullyAdmitted}
+                      disabled={isLoadingDetail}
+                      className="font-mono text-xs bg-cyan-600 hover:bg-cyan-700 text-white gap-1.5 shadow-sm"
+                    >
+                      <Award className="w-3.5 h-3.5" />
+                      <span>Mark Fully Admitted</span>
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Printable Student ID Card Modal (Strictly Fully Admitted + Generated Student ID) */}
+      {showStudentIdCardModal &&
+        selectedApp &&
+        selectedApp.status === "fully_admitted" &&
+        selectedApp.studentId && (
+          <StudentIDCardModal
+            application={selectedApp}
+            passportSignedUrl={passportSignedUrl}
+            onClose={() => setShowStudentIdCardModal(false)}
+          />
+        )}
 
       {/* Confirmation Modal */}
       {showConfirmModal && selectedApp && (

@@ -17,6 +17,11 @@ import {
   BookOpen,
   Printer,
   Save,
+  Phone,
+  Upload,
+  Trash2,
+  MapPin,
+  Monitor,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
@@ -30,19 +35,35 @@ import {
   isDraftEmpty,
 } from "@/lib/pwaDraftStorage";
 import { PWADraftNotice } from "@/components/pwa/PWADraftNotice";
+import { AUTHORITATIVE_TRAINING_COURSES } from "@/data/trainingCourses";
 import {
   ApplicantType,
   TRAINING_COURSES,
   TRAINING_DAYS,
   TrainingCourse,
   TrainingDay,
+  TrainingMode,
 } from "@/types/training";
 import {
   getLagosTodayIsoDate,
+  normalizeMobileNumber,
+  PASSPORT_ALLOWED_MIME_TYPES,
+  validatePassportPhotoMeta,
   validateTrainingApplication,
   TrainingValidationErrors,
 } from "@/lib/trainingValidation";
 import { submitTrainingApplication } from "@/lib/trainingService";
+
+const COUNTRY_DIAL_CODES = [
+  { code: "+234", label: "NG (+234)" },
+  { code: "+233", label: "GH (+233)" },
+  { code: "+254", label: "KE (+254)" },
+  { code: "+27", label: "ZA (+27)" },
+  { code: "+44", label: "UK (+44)" },
+  { code: "+1", label: "US/CA (+1)" },
+  { code: "+971", label: "UAE (+971)" },
+  { code: "other", label: "Other (+)" },
+] as const;
 
 const TIME_OPTIONS = [
   { value: "09:00", label: "09:00 AM (WAT)" },
@@ -77,9 +98,14 @@ export const TrainingPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [organizationName, setOrganizationName] = useState("");
   const [businessEmail, setBusinessEmail] = useState("");
+  const [countryCode, setCountryCode] = useState("+234");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [passportPhotoFile, setPassportPhotoFile] = useState<File | null>(null);
+  const [passportPreviewUrl, setPassportPreviewUrl] = useState<string | null>(null);
 
-  // Step 3: Course Selection
+  // Step 3: Course Selection & Delivery Mode
   const [course, setCourse] = useState<TrainingCourse | "">(initialCourse);
+  const [trainingMode, setTrainingMode] = useState<TrainingMode>("online");
   const [customTrainingRequest, setCustomTrainingRequest] = useState("");
 
   // Step 4: Schedule
@@ -124,6 +150,10 @@ export const TrainingPage: React.FC = () => {
       setEmail(draft.data.email);
       setOrganizationName(draft.data.organizationName);
       setBusinessEmail(draft.data.businessEmail);
+      if (draft.data.mobileNumber) setMobileNumber(draft.data.mobileNumber);
+      if (draft.data.trainingMode === "online" || draft.data.trainingMode === "onsite") {
+        setTrainingMode(draft.data.trainingMode);
+      }
       if (draft.data.course) setCourse(draft.data.course as TrainingCourse);
       setCustomTrainingRequest(draft.data.customTrainingRequest);
       setPreferredStartDate(draft.data.preferredStartDate);
@@ -136,6 +166,65 @@ export const TrainingPage: React.FC = () => {
       setIsOfflineBlocked(false);
       setTimeout(() => setIsDraftRestored(false), 4000);
     }
+  };
+
+  const handlePassportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const metaCheck = validatePassportPhotoMeta({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    });
+
+    if (!metaCheck.isValid) {
+      setErrors((err) => ({ ...err, passportPhoto: metaCheck.error }));
+      e.target.value = "";
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const dimCheck = validatePassportPhotoMeta({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      });
+
+      if (!dimCheck.isValid) {
+        URL.revokeObjectURL(objectUrl);
+        setErrors((err) => ({ ...err, passportPhoto: dimCheck.error }));
+        return;
+      }
+
+      if (passportPreviewUrl) {
+        URL.revokeObjectURL(passportPreviewUrl);
+      }
+      setPassportPhotoFile(file);
+      setPassportPreviewUrl(objectUrl);
+      setErrors((err) => ({ ...err, passportPhoto: undefined }));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setErrors((err) => ({
+        ...err,
+        passportPhoto: "Unable to read image file. Please select a valid JPEG, PNG, or WebP photograph.",
+      }));
+    };
+    img.src = objectUrl;
+  };
+
+  const handleRemovePassport = () => {
+    if (passportPreviewUrl) {
+      URL.revokeObjectURL(passportPreviewUrl);
+    }
+    setPassportPhotoFile(null);
+    setPassportPreviewUrl(null);
+    setErrors((err) => ({ ...err, passportPhoto: undefined }));
   };
 
   const handleDiscardDraft = () => {
@@ -153,6 +242,8 @@ export const TrainingPage: React.FC = () => {
       email,
       organizationName,
       businessEmail,
+      mobileNumber,
+      trainingMode,
       course,
       customTrainingRequest,
       preferredStartDate,
@@ -199,13 +290,18 @@ export const TrainingPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const effectivePrefix = countryCode === "other" ? "+234" : countryCode;
+    const normalizedMobile = normalizeMobileNumber(mobileNumber, effectivePrefix);
+
     const payload = {
       applicantType,
       fullName: applicantType === "individual" ? fullName : undefined,
       email: applicantType === "individual" ? email : undefined,
       organizationName: applicantType === "organization" ? organizationName : undefined,
       businessEmail: applicantType === "organization" ? businessEmail : undefined,
+      mobileNumber: normalizedMobile,
       course: course as TrainingCourse,
+      trainingMode,
       customTrainingRequest: course === "Customized Training" ? customTrainingRequest : undefined,
       preferredStartDate,
       trainingDays,
@@ -213,6 +309,7 @@ export const TrainingPage: React.FC = () => {
       preferredTime,
       timezone: "Africa/Lagos",
       acknowledgementAccepted,
+      passportPhotoFile,
       honeypot,
     };
 
@@ -230,6 +327,8 @@ export const TrainingPage: React.FC = () => {
         email,
         organizationName,
         businessEmail,
+        mobileNumber: normalizedMobile,
+        trainingMode,
         course,
         customTrainingRequest,
         preferredStartDate,
@@ -279,7 +378,11 @@ export const TrainingPage: React.FC = () => {
     setEmail("");
     setOrganizationName("");
     setBusinessEmail("");
+    setCountryCode("+234");
+    setMobileNumber("");
+    handleRemovePassport();
     setCourse("");
+    setTrainingMode("online");
     setCustomTrainingRequest("");
     setPreferredStartDate("");
     setTrainingDays([]);
@@ -696,6 +799,106 @@ export const TrainingPage: React.FC = () => {
                         </div>
                       </div>
                     )}
+
+                    {/* Mobile Number (International / Nigeria-friendly) */}
+                    <div className="space-y-1.5 pt-1">
+                      <label htmlFor="training-mobile-number" className="text-xs text-slate-300 flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-[#e57804]" /> Mobile Number{" "}
+                        <span className="text-[#e57804]">*</span>
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <select
+                          aria-label="Country Dial Code"
+                          value={countryCode}
+                          onChange={(e) => setCountryCode(e.target.value)}
+                          className="sm:w-36 px-3 py-2.5 min-h-[44px] rounded-xl bg-[#06152b] border border-white/15 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#e57804]"
+                        >
+                          {COUNTRY_DIAL_CODES.map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          id="training-mobile-number"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder={countryCode === "+234" ? "e.g. 0803 123 4567" : "e.g. +44 7700 900077"}
+                          value={mobileNumber}
+                          onChange={(e) => {
+                            setMobileNumber(e.target.value);
+                            setErrors((err) => ({ ...err, mobileNumber: undefined }));
+                          }}
+                          className={cn(
+                            "flex-1 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#06152b] border text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#e57804]",
+                            errors.mobileNumber ? "border-red-500" : "border-white/15"
+                          )}
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Nigeria (+234) default. International applicants may include their full country code (e.g. +44, +1).
+                      </p>
+                      {errors.mobileNumber && <p className="text-[11px] text-red-400">{errors.mobileNumber}</p>}
+                    </div>
+
+                    {/* Passport Photograph Upload */}
+                    <div className="space-y-1.5 pt-2">
+                      <label htmlFor="training-passport-photo" className="text-xs text-slate-300 flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5 text-[#e57804]" /> Passport Photograph{" "}
+                        <span className="text-[10px] text-slate-400 font-mono">(JPEG, PNG, WebP • Max 2 MB)</span>
+                      </label>
+                      <div className="p-3.5 rounded-xl bg-[#06152b] border border-white/15 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div className="w-20 h-24 rounded-lg border border-white/15 bg-[#040e1d] flex items-center justify-center overflow-hidden shrink-0">
+                          {passportPreviewUrl ? (
+                            <img
+                              src={passportPreviewUrl}
+                              alt="Passport preview"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <User className="w-8 h-8 text-slate-500" />
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-2 text-xs">
+                          <p className="text-slate-300 leading-relaxed">
+                            Upload a clear, recent passport photograph for admissions records and Student ID issuance upon full admission. Stored privately for authorized administrators only.
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label
+                              htmlFor="training-passport-photo"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium cursor-pointer transition-colors"
+                            >
+                              <Upload className="w-3.5 h-3.5 text-[#e57804]" />
+                              <span>{passportPhotoFile ? "Replace Photograph" : "Upload Photograph"}</span>
+                            </label>
+                            <input
+                              id="training-passport-photo"
+                              type="file"
+                              accept={PASSPORT_ALLOWED_MIME_TYPES.join(",")}
+                              onChange={handlePassportChange}
+                              className="sr-only"
+                            />
+                            {passportPhotoFile && (
+                              <button
+                                type="button"
+                                onClick={handleRemovePassport}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-300 text-xs font-medium cursor-pointer transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+                          {passportPhotoFile && (
+                            <p className="text-[11px] font-mono text-emerald-400">
+                              Selected: {passportPhotoFile.name} ({Math.round(passportPhotoFile.size / 1024)} KB)
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {errors.passportPhoto && <p className="text-[11px] text-red-400">{errors.passportPhoto}</p>}
+                    </div>
                   </div>
 
                   {/* STEP 3: COURSE SELECTION */}
@@ -753,15 +956,69 @@ export const TrainingPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* STEP 4: TRAINING SCHEDULE */}
+                  {/* STEP 4: TRAINING DELIVERY MODE & SCHEDULE */}
                   <div className="space-y-4 pt-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-white uppercase tracking-wider">
-                        Step 4: Training Schedule <span className="text-[#e57804]">*</span>
+                        Step 4: Training Mode &amp; Schedule <span className="text-[#e57804]">*</span>
                       </label>
                       <span className="text-[11px] font-semibold text-[#e57804] px-2 py-0.5 rounded bg-[#e57804]/10 border border-[#e57804]/20">
-                        Training is fully online
+                        Online &amp; Onsite Options
                       </span>
+                    </div>
+
+                    {/* Delivery Mode Selection (Online / Onsite) */}
+                    <div className="space-y-2">
+                      <label className="text-xs text-slate-300 block">
+                        Preferred Training Delivery Mode <span className="text-[#e57804]">*</span>
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTrainingMode("online");
+                            setErrors((err) => ({ ...err, trainingMode: undefined }));
+                          }}
+                          className={cn(
+                            "p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 min-h-[52px]",
+                            trainingMode === "online"
+                              ? "bg-[#e57804]/15 border-[#e57804] text-white shadow-lg"
+                              : "bg-[#06152b] border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                          )}
+                        >
+                          <Monitor className={cn("w-5 h-5 shrink-0", trainingMode === "online" ? "text-[#e57804]" : "text-slate-500")} />
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold">Online</div>
+                            <div className="text-[11px] text-slate-400">Live interactive virtual classroom</div>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTrainingMode("onsite");
+                            setErrors((err) => ({ ...err, trainingMode: undefined }));
+                          }}
+                          className={cn(
+                            "p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 min-h-[52px]",
+                            trainingMode === "onsite"
+                              ? "bg-[#e57804]/15 border-[#e57804] text-white shadow-lg"
+                              : "bg-[#06152b] border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+                          )}
+                        >
+                          <MapPin className={cn("w-5 h-5 shrink-0", trainingMode === "onsite" ? "text-[#e57804]" : "text-slate-500")} />
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold">Onsite</div>
+                            <div className="text-[11px] text-slate-400">In-person structured cohort</div>
+                          </div>
+                        </button>
+                      </div>
+                      {trainingMode === "onsite" && (
+                        <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                          Onsite cohort venue, schedule availability, and logistics are confirmed directly by the Zakeem Admissions Desk upon reviewing your application.
+                        </p>
+                      )}
+                      {errors.trainingMode && <p className="text-[11px] text-red-400">{errors.trainingMode}</p>}
                     </div>
 
                     {/* Preferred Start Date */}
@@ -888,7 +1145,7 @@ export const TrainingPage: React.FC = () => {
                           className="w-4 h-4 mt-0.5 rounded border-white/20 bg-[#081c38] text-[#e57804] focus:ring-[#e57804] accent-[#e57804]"
                         />
                         <label htmlFor="acknowledgement" className="text-xs text-slate-300 leading-relaxed cursor-pointer">
-                          I acknowledge that the training is fully online and I agree to participate according to the selected schedule and complete the requirements for the programme.
+                          I acknowledge the selected training delivery mode ({trainingMode === "onsite" ? "Onsite" : "Online"}) and agree to participate according to the selected schedule and complete the requirements for the programme.
                         </label>
                       </div>
 
@@ -980,14 +1237,26 @@ export const TrainingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Title & Official Notice */}
-        <div className="text-center space-y-1 py-1">
-          <h1 className="text-xl font-bold uppercase tracking-wide text-slate-950">
-            Online IT Training Application Form
-          </h1>
-          <p className="text-xs text-slate-700 italic max-w-2xl mx-auto">
-            Prefer a hardcopy? Print this form or save it as PDF, complete it, and submit it through the indicated Zakeem channel.
-          </p>
+        {/* Title & Official Notice + Passport Photograph Box */}
+        <div className="flex items-start justify-between gap-4 py-1">
+          <div className="space-y-1 flex-1">
+            <h1 className="text-xl font-bold uppercase tracking-wide text-slate-950">
+              IT Training Application Form
+            </h1>
+            <p className="text-xs text-slate-700 italic max-w-xl">
+              Prefer a hardcopy? Print this form or save it as PDF, attach a passport photograph, complete all required sections, and submit through the indicated Zakeem channel.
+            </p>
+          </div>
+          <div className="w-24 h-28 border-2 border-dashed border-slate-500 rounded-md flex flex-col items-center justify-center text-center p-1.5 shrink-0">
+            {passportPreviewUrl ? (
+              <img src={passportPreviewUrl} alt="Applicant Passport" className="w-full h-full object-cover" />
+            ) : (
+              <>
+                <span className="text-[9px] font-bold uppercase text-slate-700">Affix Passport</span>
+                <span className="text-[8px] text-slate-500 mt-0.5">Photograph Here</span>
+              </>
+            )}
+          </div>
         </div>
 
         {/* SECTION 1: PARTICIPANT TYPE */}
@@ -1031,7 +1300,7 @@ export const TrainingPage: React.FC = () => {
               <div className="border-b border-slate-400 min-h-[26px]" />
             </div>
             <div className="space-y-1">
-              <div className="text-slate-700 font-medium">Phone / WhatsApp Number:</div>
+              <div className="text-slate-700 font-medium">Mobile Number (with Country Code, e.g. +234):</div>
               <div className="border-b border-slate-400 min-h-[26px]" />
             </div>
           </div>
@@ -1045,30 +1314,15 @@ export const TrainingPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs pt-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>Digital Literacy <span className="text-slate-500 text-[11px]">(Foundational)</span></span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>FutureReadyAI <span className="text-slate-500 text-[11px]">(Prompting & Automation)</span></span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>Web Development using AI <span className="text-slate-500 text-[11px]">(Full-Stack)</span></span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>Python Programming & Data Automation</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>Prompt Engineering & Generative AI for Business</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
-              <span>Customized Training <span className="text-slate-500 text-[11px]">(Bespoke Cohort)</span></span>
-            </div>
+            {AUTHORITATIVE_TRAINING_COURSES.map((courseItem) => (
+              <div key={courseItem.id} className="flex items-center gap-2">
+                <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0" />
+                <span>
+                  {courseItem.title}{" "}
+                  <span className="text-slate-500 text-[11px]">({courseItem.shortTag})</span>
+                </span>
+              </div>
+            ))}
           </div>
 
           <div className="pt-2 space-y-1">
@@ -1082,8 +1336,8 @@ export const TrainingPage: React.FC = () => {
         {/* SECTION 4: TRAINING SCHEDULE */}
         <div className="border border-slate-300 rounded-lg p-3.5 space-y-3">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 flex justify-between">
-            <span>Step 4: Training Schedule & Delivery Mode</span>
-            <span className="text-[10px] text-slate-500 font-normal">Fully Online • 2h / session</span>
+            <span>Step 4: Training Schedule &amp; Delivery Mode</span>
+            <span className="text-[10px] text-slate-500 font-normal">Online or Onsite • 2h / session</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4 text-xs">
@@ -1092,9 +1346,16 @@ export const TrainingPage: React.FC = () => {
               <div className="border-b border-slate-400 min-h-[26px]" />
             </div>
             <div className="space-y-1">
-              <div className="text-slate-700 font-medium">Delivery Mode:</div>
-              <div className="font-semibold text-slate-800 pt-1">
-                100% Fully Online (Virtual Interactive Classroom)
+              <div className="text-slate-700 font-medium">Training Mode (Tick One):</div>
+              <div className="flex items-center gap-5 pt-1 font-semibold text-slate-800">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm" />
+                  Online
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm" />
+                  Onsite
+                </span>
               </div>
             </div>
           </div>
@@ -1138,7 +1399,7 @@ export const TrainingPage: React.FC = () => {
           <div className="flex items-start gap-2 text-xs text-slate-800 leading-relaxed pt-1">
             <span className="inline-block w-4 h-4 border-2 border-slate-800 rounded-sm shrink-0 mt-0.5" />
             <div>
-              <strong>Mandatory Acknowledgement:</strong> I acknowledge that the training is fully online and I agree to participate according to the selected schedule and complete the requirements for the programme.
+              <strong>Mandatory Acknowledgement:</strong> I acknowledge my selected training delivery mode (Online or Onsite) and agree to participate according to the selected schedule and complete the requirements for the programme.
             </div>
           </div>
           <div className="text-[11px] text-slate-700 pl-6 border-t border-slate-100 pt-1.5">

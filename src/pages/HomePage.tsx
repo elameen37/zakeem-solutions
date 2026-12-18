@@ -596,14 +596,14 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 8. ADVANCED WORKFLOW: THE ZAKEEM STANDARD */}
+      {/* 8. HIGH-CONVERSION ENTERPRISE CTA (Repositioned earlier in conversion flow per CTO Directive) */}
+      <CTASection />
+
+      {/* 9. ADVANCED WORKFLOW: THE ZAKEEM STANDARD */}
       <TheZakeemStandard />
 
-      {/* 9. STRATEGIC VALUE & COMPARISON (WHY ZAKEEM) */}
+      {/* 10. STRATEGIC VALUE & COMPARISON (WHY ZAKEEM) */}
       <HomeValueSummary />
-
-      {/* 10. HIGH-CONVERSION ENTERPRISE CTA */}
-      <CTASection />
     </>
   );
 };

@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/Button";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { CRMActivityStream } from "@/components/admin/CRMActivityStream";
+import { CrmTrainingSubmissionsPanel } from "@/components/admin/CrmTrainingSubmissionsPanel";
 import { cn } from "@/lib/utils";
 import {
   CRMOrganization,
@@ -1077,6 +1078,9 @@ export default function AdminOrganizationsPage() {
                     </div>
                   </form>
                 </div>
+
+                {/* Associated IT Training Submissions */}
+                <CrmTrainingSubmissionsPanel organizationId={detailOrg.id} />
 
                 {/* Activity Stream */}
                 <div className="space-y-3 pt-2">

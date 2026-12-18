@@ -20,181 +20,37 @@ import {
   Check,
   Globe,
   ChevronDown,
+  BarChart3,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import {
+  AUTHORITATIVE_TRAINING_COURSES,
+  TrainingCourseIconName,
+} from "@/data/trainingCourses";
 
-interface CourseDetail {
-  id: string;
-  title: string;
-  badge: string;
-  category: "foundation" | "ai" | "web" | "dual" | "custom";
-  level: "Beginner" | "Intermediate" | "Advanced" | "Executive";
-  summary: string;
-  description: string;
-  targetAudience: string;
-  modules: string[];
-  outcomes: string[];
-  icon: typeof Laptop;
-}
+const COURSE_ICON_MAP: Record<TrainingCourseIconName, typeof Laptop> = {
+  Laptop,
+  Bot,
+  Code2,
+  Globe,
+  BarChart3,
+  Layers,
+  Sparkles,
+  Building2,
+};
 
-const COURSES: CourseDetail[] = [
-  {
-    id: "digital-literacy",
-    title: "Digital Literacy",
-    badge: "Foundational",
-    category: "foundation",
-    level: "Beginner",
-    icon: Laptop,
-    summary: "Essential computer fluency, cloud collaboration tools, and cybersecurity hygiene for modern digital workplaces.",
-    description: "Designed for individuals, corporate administrative teams, and career starters looking to build solid digital workplace mastery. Learn computer operating systems, enterprise cloud suites, secure internet navigation, and professional communication.",
-    targetAudience: "Working professionals, career changers, administrative personnel, and students transitioning to digital roles.",
-    modules: [
-      "Computer Architecture & Operating Systems (Windows / macOS / Linux)",
-      "Cloud Productivity Suites (Google Workspace, Microsoft 365, Cloud Drives)",
-      "Enterprise Communication & Collaboration (Slack, Teams, Professional Email Etiquette)",
-      "Internet Security Hygiene, Phishing Defense & Data Privacy Principles",
-      "Spreadsheet Fundamentals, Data Organization & Digital Filing Structures",
-    ],
-    outcomes: [
-      "Confident day-to-day computer operations in corporate environments",
-      "Seamless mastery of cloud document collaboration and file sharing",
-      "Strong foundational defense against phishing and online security risks",
-      "Eligibility for professional administrative and entry tech positions",
-    ],
-  },
-  {
-    id: "futureready-ai",
-    title: "FutureReadyAI",
-    badge: "Most Popular",
-    category: "ai",
-    level: "Intermediate",
-    icon: Bot,
-    summary: "Master generative AI, advanced prompt engineering, and intelligent workplace workflow automation.",
-    description: "An intensive, practical deep-dive into state-of-the-art generative artificial intelligence. Learn how to leverage cutting-edge foundation models to 10x your research, writing, data analysis, and business operations.",
-    targetAudience: "Knowledge workers, executives, managers, engineers, marketers, and researchers who want to master practical AI tooling.",
-    modules: [
-      "Foundations of Large Language Models (LLMs) & Generative AI Systems",
-      "Advanced Prompt Engineering Methodologies (CoT, ReAct, Role-Based, Few-Shot)",
-      "Frontline AI Tooling: ChatGPT, Claude, Gemini, Perplexity & Midjourney",
-      "AI for Business Operations, Report Generation & Executive Decision Support",
-      "Building Automated Workflows with AI Integrations & Zapier/Make",
-      "Ethical AI Governance, Data Security & Corporate Compliance",
-    ],
-    outcomes: [
-      "Ability to engineer high-precision prompts for complex analytical tasks",
-      "Automate repetitive daily workflows using integrated AI tools",
-      "10x productivity acceleration in research, content, and strategy",
-      "Practical understanding of AI data governance and enterprise safety",
-    ],
-  },
-  {
-    id: "web-dev-ai",
-    title: "Web Development using AI",
-    badge: "High Impact",
-    category: "web",
-    level: "Intermediate",
-    icon: Code2,
-    summary: "Build, debug, and deploy modern full-stack web applications accelerated by cutting-edge AI coding agents.",
-    description: "Learn modern full-stack web development through an AI-augmented lens. You will build modern web apps using HTML5, modern JavaScript/TypeScript, React, Tailwind CSS, and RESTful APIs, while mastering AI coding companions (Copilot, Cursor, agentic developer workflows) to write cleaner code faster.",
-    targetAudience: "Aspiring developers, technical product managers, designers, and builders who want to launch web applications.",
-    modules: [
-      "Modern Web Foundations: Semantic HTML5, Responsive CSS3 & Modern JavaScript (ES6+)",
-      "Component-Driven UI Architecture with React & Tailwind CSS",
-      "TypeScript Essentials for Scalable Enterprise Applications",
-      "Backend Integration: Consuming RESTful APIs, JSON Data & Async State",
-      "AI-Assisted Development: Prompt-Driven Coding, Copilot, Cursor & Code Refactoring",
-      "Deployment Pipelines: Git, GitHub, Vercel & Production Cloud Hosting",
-    ],
-    outcomes: [
-      "Build responsive, interactive single-page web applications from scratch",
-      "Leverage AI coding companions to accelerate development velocity by 300%",
-      "Deploy live production web applications with custom domains and cloud CI/CD",
-      "Portfolio of functional projects to showcase to employers or clients",
-    ],
-  },
-  {
-    id: "digital-literacy-futureready-ai",
-    title: "Digital Literacy and FutureReadyAI",
-    badge: "Dual Track",
-    category: "dual",
-    level: "Beginner",
-    icon: Layers,
-    summary: "Complete dual-track curriculum combining foundational digital fluency with state-of-the-art AI skills.",
-    description: "A comprehensive dual-discipline curriculum that takes you from fundamental computer fluency directly into cutting-edge generative AI capability. Perfect for individuals or organizations wanting a unified, complete digital leap.",
-    targetAudience: "Learners seeking a full-spectrum upgrade from computer basics to advanced generative AI mastery.",
-    modules: [
-      "Full Digital Literacy Foundations (Operating Systems, Cloud Drives, Security)",
-      "Office & Cloud Productivity Mastery (Google Workspace, Microsoft 365)",
-      "Introduction to Artificial Intelligence & Modern LLM Tooling",
-      "Prompt Engineering Fundamentals & Everyday Workflow Automation",
-      "Integrating AI into Workplace Documents, Presentations & Data Spreadsheets",
-      "Capstone Project: End-to-end digital transformation of a business workflow",
-    ],
-    outcomes: [
-      "Holistic digital proficiency across both traditional and AI-first software tools",
-      "Eliminate manual digital bottlenecks in corporate or personal work",
-      "Dual qualification certified on one comprehensive Zakeem credential",
-      "Confident competitive advantage in any modern technology-driven role",
-    ],
-  },
-  {
-    id: "futureready-ai-web-dev",
-    title: "FutureReadyAI and Web Development using AI",
-    badge: "Mastery Track",
-    category: "dual",
-    level: "Advanced",
-    icon: Sparkles,
-    summary: "Full technical mastery combining advanced generative AI engineering with modern full-stack web architectures.",
-    description: "Our flagship technical track designed for aspiring modern software architects and builders. Master both prompt-driven agentic engineering and production full-stack web development with React, TypeScript, API design, and AI integrations.",
-    targetAudience: "Software developers, tech leads, digital creators, and technical entrepreneurs who want full-stack AI superpower.",
-    modules: [
-      "Advanced Large Language Model Architectures & API Integration",
-      "Full-Stack Web Engineering with React, TypeScript & Tailwind CSS",
-      "Agentic Coding Workflows: AI-Assisted Architecture, Testing & Code Generation",
-      "Integrating AI APIs (OpenAI, Gemini, Anthropic) into Web Applications",
-      "State Management, Authentication & Secure Database Persistence",
-      "Production Deployment, Security Hardening & Continuous Delivery",
-    ],
-    outcomes: [
-      "Architect and ship full-stack web applications with embedded AI capabilities",
-      "Master agentic developer tooling to build software at extraordinary velocity",
-      "Launch functional SaaS prototypes or enterprise internal tools",
-      "Senior-level mastery of AI-augmented modern web engineering",
-    ],
-  },
-  {
-    id: "customized-training",
-    title: "Customized Training",
-    badge: "Corporate & Executive",
-    category: "custom",
-    level: "Executive",
-    icon: Building2,
-    summary: "Tailored curriculum and executive masterclasses curated specifically to your organization's technical mandates.",
-    description: "Designed exclusively for corporate enterprises, financial institutions, government agencies, and growing teams. We partner with your technical leadership to craft a bespoke curriculum aligned with your technology stack, security policies, and business objectives.",
-    targetAudience: "Enterprises, SMEs, government ministries, departments, agencies, and technical teams.",
-    modules: [
-      "Custom syllabus engineered to your organization's specific technical ecosystem",
-      "Dedicated, private live online cohorts reserved exclusively for your workforce",
-      "Targeted modules: Cloud Architecture, Enterprise AI, Security, or Internal Stack",
-      "Cohort progress monitoring, milestone assessments & executive attendance reports",
-      "Flexible schedule tailored to your enterprise's operational calendar",
-    ],
-    outcomes: [
-      "Direct workforce capability uplift mapped to organizational OKRs",
-      "Cohesive team alignment on modern AI tooling and engineering standards",
-      "Custom corporate certification and institutional completion verification",
-      "Dedicated Zakeem Lead Instructor and executive onboarding support",
-    ],
-  },
-];
+const COURSES = AUTHORITATIVE_TRAINING_COURSES.map((course) => ({
+  ...course,
+  icon: COURSE_ICON_MAP[course.iconName] || Laptop,
+}));
 
 const FAQS = [
   {
-    q: "Is the training delivered fully online or in-person?",
-    a: "All Zakeem IT Training programmes are 100% fully online. Sessions are conducted live in interactive virtual classrooms with real-time screen sharing, live code walk-throughs, and interactive Q&A led by senior Zakeem engineering instructors.",
+    q: "Is the training delivered online or onsite?",
+    a: "Zakeem IT Training supports both Online (live interactive virtual classrooms) and Onsite delivery modes. Applicants select their preferred delivery mode on the registration form. Onsite cohort location and scheduling arrangements are confirmed by the Zakeem Admissions Desk during application review.",
   },
   {
     q: "What is the weekly schedule and session duration?",
@@ -247,25 +103,25 @@ export const ITTrainingPage: React.FC = () => {
           <section className="text-center max-w-4xl mx-auto space-y-6 pt-4 sm:pt-8">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#e57804]/15 border border-[#e57804]/30 text-[#e57804] text-xs font-mono font-semibold tracking-wide">
               <Sparkles className="w-3.5 h-3.5" />
-              100% Fully Online • Live Structured Learning
+              Online &amp; Onsite Options • Live Structured Learning
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
               Professional IT Training for <br className="hidden sm:block" />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#e57804]">
-                Modern Engineers & Leaders
+                Modern Engineers &amp; Leaders
               </span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Cohort-driven technology programmes delivered live online by senior engineering architects.
-              Master digital literacy, generative AI workflows, and modern web development from anywhere.
+              Cohort-driven technology programmes delivered live by senior engineering architects.
+              Master digital literacy, generative AI workflows, web development (including WordPress &amp; AI), and data analysis.
             </p>
 
             {/* Core Feature Badges */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">
-                <Laptop className="w-3.5 h-3.5 text-[#e57804]" /> 100% Fully Online
+                <Laptop className="w-3.5 h-3.5 text-[#e57804]" /> Online &amp; Onsite Options
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">
                 <Calendar className="w-3.5 h-3.5 text-[#e57804]" /> 3 Days Per Week
@@ -296,7 +152,7 @@ export const ITTrainingPage: React.FC = () => {
                 className="w-full sm:w-auto text-sm px-7 py-3.5 border-white/20 text-white hover:bg-white/10"
               >
                 <BookOpen className="w-4 h-4 mr-2 text-[#e57804]" />
-                Explore All 6 Courses
+                Explore All {COURSES.length} Courses
               </Button>
               <Button
                 variant="outline"
@@ -364,10 +220,11 @@ export const ITTrainingPage: React.FC = () => {
             {/* Filter Tabs */}
             <div className="flex flex-wrap items-center justify-center gap-2 pb-2">
               {[
-                { id: "all", label: "All Courses (6)" },
+                { id: "all", label: `All Courses (${COURSES.length})` },
                 { id: "foundation", label: "Foundations" },
                 { id: "ai", label: "Artificial Intelligence" },
                 { id: "web", label: "Web Development" },
+                { id: "data", label: "Data Analysis" },
                 { id: "dual", label: "Dual & Mastery Tracks" },
                 { id: "custom", label: "Corporate / Custom" },
               ].map((tab) => (

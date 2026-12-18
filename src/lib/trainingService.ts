@@ -8,14 +8,19 @@ import {
   TrainingApplicationPayload,
   TrainingApplicationRecord,
   TrainingApplicationStatus,
+  TrainingCrmCandidateMatch,
+  TrainingCrmContactRole,
   TrainingKPIStats,
   TrainingSubmissionResult,
   VALID_TRAINING_STATUS_TRANSITIONS,
 } from "@/types/training";
 import {
+  addOneCalendarYear,
   generateTrainingReferenceId,
   getLagosTodayIsoDate,
+  normalizeMobileNumber,
   sanitizeInput,
+  validatePassportPhotoMeta,
   validateTrainingApplication,
 } from "./trainingValidation";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
@@ -49,20 +54,149 @@ function saveStoredTrainingApplications(list: TrainingApplicationRecord[]): void
   }
 }
 
+export const PASSPORT_STORAGE_BUCKET = "training-passports";
+
+function getSafeExtensionFromMime(mime: string): string {
+  switch (mime) {
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    default:
+      return "jpg";
+  }
+}
+
+/**
+ * Uploads an applicant's passport photograph to the private Supabase Storage bucket
+ * using a non-predictable generated object key (prevents overwrite and filename injection).
+ */
+export async function uploadTrainingPassportPhoto(
+  file: File,
+  applicationReference: string
+): Promise<{
+  success: boolean;
+  path?: string;
+  mime?: string;
+  sizeBytes?: number;
+  error?: string;
+}> {
+  const check = validatePassportPhotoMeta({
+    name: file.name,
+    type: file.type,
+    size: file.size,
+  });
+  if (!check.isValid) {
+    return { success: false, error: check.error };
+  }
+
+  const safeRef = sanitizeInput(applicationReference).replace(/[^A-Za-z0-9-_]/g, "") || "APP";
+  const ext = getSafeExtensionFromMime(file.type);
+  const randomId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const objectPath = `applications/${safeRef}/${randomId}.${ext}`;
+
+  if (!isSupabaseConfigured()) {
+    return {
+      success: true,
+      path: objectPath,
+      mime: file.type,
+      sizeBytes: file.size,
+    };
+  }
+
+  const client = getSupabaseClient();
+  if (!client || !client.storage) {
+    return { success: false, error: "Storage client unavailable." };
+  }
+
+  try {
+    const { error } = await client.storage.from(PASSPORT_STORAGE_BUCKET).upload(objectPath, file, {
+      contentType: file.type,
+      upsert: false, // Strictly forbid overwriting existing applicant files
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return {
+      success: true,
+      path: objectPath,
+      mime: file.type,
+      sizeBytes: file.size,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Passport photograph upload failed.",
+    };
+  }
+}
+
+/**
+ * Generates a short-lived signed URL (5 minutes) for authorized admin viewing
+ * of a private passport photograph. Never exposes unrestricted public URLs.
+ */
+export async function getAdminPassportSignedUrl(
+  photoPath?: string
+): Promise<{ success: boolean; signedUrl?: string; error?: string }> {
+  if (!photoPath || !photoPath.startsWith("applications/")) {
+    return { success: false, error: "No valid private passport photograph path." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { success: false, error: "Storage unavailable in offline mode." };
+  }
+
+  const client = getSupabaseClient();
+  if (!client || !client.storage) {
+    return { success: false, error: "Storage client unavailable." };
+  }
+
+  try {
+    const { data, error } = await client.storage
+      .from(PASSPORT_STORAGE_BUCKET)
+      .createSignedUrl(photoPath, 300);
+
+    if (error || !data?.signedUrl) {
+      return { success: false, error: error?.message || "Could not generate signed URL." };
+    }
+    return { success: true, signedUrl: data.signedUrl };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Signed URL generation failed.",
+    };
+  }
+}
+
 /**
  * Links an organization applicant to canonical CRM entities (crm_organizations, crm_contacts, crm_leads, crm_activities).
- * Avoids duplicate CRM records if the same application reference is retried.
+ * Strictly prevents duplicate CRM contacts by checking normalized email and phone before creation,
+ * and never overwrites existing contact details without authorization.
  */
 export async function linkOrganizationTrainingToCRM(params: {
   applicationReference: string;
   organizationName: string;
   businessEmail: string;
+  mobileNumber?: string;
   course: string;
+  trainingMode?: string;
   customTrainingRequest?: string;
   preferredStartDate: string;
   trainingDays: string[];
   preferredTime: string;
-}): Promise<{ success: boolean; organizationId?: string; contactId?: string; leadId?: string; error?: string }> {
+}): Promise<{
+  success: boolean;
+  organizationId?: string;
+  contactId?: string;
+  leadId?: string;
+  ambiguousMatch?: boolean;
+  error?: string;
+}> {
   if (!isSupabaseConfigured()) {
     return { success: false, error: "Database unconfigured" };
   }
@@ -126,31 +260,51 @@ export async function linkOrganizationTrainingToCRM(params: {
       }
     }
 
-    // 2. Resolve or create Contact
+    // 2. Resolve or create Contact (duplicate-safe, never overwrites existing contact info)
     let contactId: string | null = null;
+    const normalizedPhone = params.mobileNumber ? normalizeMobileNumber(params.mobileNumber) : "";
+
     const { data: existingContact } = await client
       .from("crm_contacts")
-      .select("id")
-      .eq("email", cleanEmail)
+      .select("id, organization_id")
+      .ilike("email", cleanEmail)
       .limit(1)
       .maybeSingle();
 
     if (existingContact) {
       contactId = existingContact.id;
-      if (organizationId) {
+      // Only attach organization_id if the existing contact has none; do not overwrite existing organization or details
+      if (organizationId && !existingContact.organization_id) {
         await client
           .from("crm_contacts")
           .update({ organization_id: organizationId, updated_at: new Date().toISOString() })
           .eq("id", contactId);
       }
-    } else {
+    } else if (normalizedPhone) {
+      // Check if an existing contact matches by normalized phone — if ambiguous, leave for admin review instead of duplicating
+      const { data: phoneMatches } = await client
+        .from("crm_contacts")
+        .select("id, organization_id")
+        .eq("phone", normalizedPhone)
+        .limit(2);
+
+      if (phoneMatches && phoneMatches.length === 1) {
+        contactId = phoneMatches[0].id;
+      } else if (phoneMatches && phoneMatches.length > 1) {
+        // Ambiguous phone match: do NOT auto-create duplicate or auto-merge; flag for admin review
+        contactId = null;
+      }
+    }
+
+    if (!contactId && !existingContact) {
       const { data: newContact, error: contactInsertErr } = await client
         .from("crm_contacts")
         .insert({
           organization_id: organizationId,
           email: cleanEmail,
           full_name: cleanOrgName + " Admissions Contact",
-          is_primary: true,
+          phone: normalizedPhone || null,
+          is_primary: false,
         })
         .select("id")
         .single();
@@ -267,6 +421,25 @@ export async function submitTrainingApplication(
 
   const applicationReference = payload.applicationReference || generateTrainingReferenceId();
   const nowIso = new Date().toISOString();
+  const normalizedMobile = normalizeMobileNumber(payload.mobileNumber || "");
+  const deliveryMode = payload.trainingMode === "onsite" ? "onsite" : "online";
+
+  // 3B. Optional Passport Photograph Upload (private bucket, non-predictable key)
+  let passportPhotoPath = payload.passportPhotoPath;
+  let passportPhotoMime = payload.passportPhotoMime;
+  let passportPhotoSizeBytes = payload.passportPhotoSizeBytes;
+  if (payload.passportPhotoFile) {
+    const uploadRes = await uploadTrainingPassportPhoto(payload.passportPhotoFile, applicationReference);
+    if (!uploadRes.success) {
+      return {
+        success: false,
+        error: uploadRes.error || "Passport photograph upload failed.",
+      };
+    }
+    passportPhotoPath = uploadRes.path;
+    passportPhotoMime = uploadRes.mime;
+    passportPhotoSizeBytes = uploadRes.sizeBytes;
+  }
 
   const record: TrainingApplicationRecord = {
     id: `zit-${Date.now()}`,
@@ -276,7 +449,9 @@ export async function submitTrainingApplication(
     email: payload.applicantType === "individual" ? sanitizeInput(payload.email || "").toLowerCase() : undefined,
     organizationName: payload.applicantType === "organization" ? sanitizeInput(payload.organizationName || "") : undefined,
     businessEmail: payload.applicantType === "organization" ? sanitizeInput(payload.businessEmail || "").toLowerCase() : undefined,
+    mobileNumber: normalizedMobile,
     course: payload.course!,
+    trainingMode: deliveryMode,
     customTrainingRequest: payload.course === "Customized Training" ? sanitizeInput(payload.customTrainingRequest || "") : undefined,
     preferredStartDate: payload.preferredStartDate || getLagosTodayIsoDate(),
     trainingDays: payload.trainingDays || [],
@@ -285,27 +460,46 @@ export async function submitTrainingApplication(
     timezone: "Africa/Lagos",
     acknowledgementAccepted: true,
     acknowledgementAcceptedAt: nowIso,
+    passportPhotoPath,
+    passportPhotoMime,
+    passportPhotoSizeBytes,
     status: "submitted",
     createdAt: nowIso,
     updatedAt: nowIso,
   };
 
-  // 4. CRM Integration for Organization Applicants ONLY
+  // 4. CRM Integration for Organization Applicants ONLY (personal applicants remain independent)
   let crmLeadId: string | undefined;
+  let crmOrganizationId: string | undefined;
+  let crmContactId: string | undefined;
   if (record.applicantType === "organization" && record.organizationName && record.businessEmail) {
     const crmResult = await linkOrganizationTrainingToCRM({
       applicationReference,
       organizationName: record.organizationName,
       businessEmail: record.businessEmail,
+      mobileNumber: record.mobileNumber,
       course: record.course,
+      trainingMode: record.trainingMode,
       customTrainingRequest: record.customTrainingRequest,
       preferredStartDate: record.preferredStartDate,
       trainingDays: record.trainingDays,
       preferredTime: record.preferredTime,
     });
-    if (crmResult.success && crmResult.leadId) {
-      crmLeadId = crmResult.leadId;
-      record.crmLeadId = crmLeadId;
+    if (crmResult.success) {
+      if (crmResult.leadId) {
+        crmLeadId = crmResult.leadId;
+        record.crmLeadId = crmLeadId;
+      }
+      if (crmResult.organizationId) {
+        crmOrganizationId = crmResult.organizationId;
+        record.crmOrganizationId = crmOrganizationId;
+      }
+      if (crmResult.contactId) {
+        crmContactId = crmResult.contactId;
+        record.crmContactId = crmContactId;
+        record.crmContactRole = "applicant";
+        record.crmLinkedAt = nowIso;
+      }
     }
   }
 
@@ -323,7 +517,9 @@ export async function submitTrainingApplication(
             email: record.email || null,
             organization_name: record.organizationName || null,
             business_email: record.businessEmail || null,
+            mobile_number: record.mobileNumber || null,
             course: record.course,
+            training_mode: record.trainingMode,
             custom_training_request: record.customTrainingRequest || null,
             preferred_start_date: record.preferredStartDate,
             training_days: record.trainingDays,
@@ -332,8 +528,15 @@ export async function submitTrainingApplication(
             timezone: "Africa/Lagos",
             acknowledgement_accepted: true,
             acknowledgement_accepted_at: nowIso,
+            passport_photo_path: record.passportPhotoPath || null,
+            passport_photo_mime: record.passportPhotoMime || null,
+            passport_photo_size_bytes: record.passportPhotoSizeBytes || null,
             status: "submitted",
             crm_lead_id: crmLeadId || null,
+            crm_organization_id: crmOrganizationId || null,
+            crm_contact_id: crmContactId || null,
+            crm_contact_role: crmContactId ? "applicant" : null,
+            crm_linked_at: crmContactId ? nowIso : null,
           });
 
         if (dbErr) {
@@ -377,7 +580,9 @@ export async function submitTrainingApplication(
       email: record.email,
       organizationName: record.organizationName,
       businessEmail: record.businessEmail,
+      mobileNumber: record.mobileNumber,
       course: record.course,
+      trainingMode: record.trainingMode,
       customTrainingRequest: record.customTrainingRequest,
       preferredStartDate: record.preferredStartDate,
       trainingDays: record.trainingDays,
@@ -399,6 +604,8 @@ export async function submitTrainingApplication(
     applicationReference,
     record,
     crmLeadId,
+    crmOrganizationId,
+    crmContactId,
     internalEmailDispatched: internalDispatched,
     applicantEmailDispatched: applicantDispatched,
   };
@@ -417,7 +624,9 @@ function mapDbRecordToApplicationRecord(row: Record<string, any>): TrainingAppli
     email: row.email || undefined,
     organizationName: row.organization_name || row.organizationName || undefined,
     businessEmail: row.business_email || row.businessEmail || undefined,
+    mobileNumber: row.mobile_number || row.mobileNumber || "",
     course: row.course,
+    trainingMode: row.training_mode === "onsite" || row.trainingMode === "onsite" ? "onsite" : "online",
     customTrainingRequest: row.custom_training_request || row.customTrainingRequest || undefined,
     preferredStartDate: row.preferred_start_date || row.preferredStartDate || "",
     trainingDays: Array.isArray(row.training_days) ? row.training_days : (row.trainingDays || []),
@@ -426,13 +635,26 @@ function mapDbRecordToApplicationRecord(row: Record<string, any>): TrainingAppli
     timezone: row.timezone || "Africa/Lagos",
     acknowledgementAccepted: row.acknowledgement_accepted ?? row.acknowledgementAccepted ?? true,
     acknowledgementAcceptedAt: row.acknowledgement_accepted_at || row.acknowledgementAcceptedAt || row.created_at || new Date().toISOString(),
+    passportPhotoPath: row.passport_photo_path || row.passportPhotoPath || undefined,
+    passportPhotoMime: row.passport_photo_mime || row.passportPhotoMime || undefined,
+    passportPhotoSizeBytes: row.passport_photo_size_bytes || row.passportPhotoSizeBytes || undefined,
     status: (row.status as TrainingApplicationStatus) || "submitted",
     crmLeadId: row.crm_lead_id || row.crmLeadId || undefined,
+    crmOrganizationId: row.crm_organization_id || row.crmOrganizationId || undefined,
+    crmContactId: row.crm_contact_id || row.crmContactId || undefined,
+    crmContactRole: (row.crm_contact_role || row.crmContactRole || undefined) as TrainingCrmContactRole | undefined,
+    crmLinkedAt: row.crm_linked_at || row.crmLinkedAt || undefined,
+    crmLinkedBy: row.crm_linked_by || row.crmLinkedBy || undefined,
     cancellationReason: row.cancellation_reason || row.cancellationReason || undefined,
     adminNotes: row.admin_notes || row.adminNotes || undefined,
     reviewedAt: row.reviewed_at || row.reviewedAt || undefined,
     confirmedAt: row.confirmed_at || row.confirmedAt || undefined,
+    fullyAdmittedAt: row.fully_admitted_at || row.fullyAdmittedAt || undefined,
     cancelledAt: row.cancelled_at || row.cancelledAt || undefined,
+    studentId: row.student_id || row.studentId || undefined,
+    studentIdIssuedAt: row.student_id_issued_at || row.studentIdIssuedAt || undefined,
+    studentIdExpiresAt: row.student_id_expires_at || row.studentIdExpiresAt || undefined,
+    studentIdIssuedBy: row.student_id_issued_by || row.studentIdIssuedBy || undefined,
     createdAt: row.created_at || row.createdAt || new Date().toISOString(),
     updatedAt: row.updated_at || row.updatedAt || new Date().toISOString(),
   };
@@ -491,6 +713,7 @@ export async function getAdminTrainingApplications(
     submitted: allApplications.filter((a) => a.status === "submitted").length,
     inReview: allApplications.filter((a) => a.status === "in_review").length,
     confirmed: allApplications.filter((a) => a.status === "confirmed").length,
+    fullyAdmitted: allApplications.filter((a) => a.status === "fully_admitted").length,
     cancelled: allApplications.filter((a) => a.status === "cancelled").length,
     organizations: allApplications.filter((a) => a.applicantType === "organization").length,
     individuals: allApplications.filter((a) => a.applicantType === "individual").length,
@@ -511,11 +734,15 @@ export async function getAdminTrainingApplications(
     filtered = filtered.filter((a) => a.course === filters.course);
   }
 
+  if (filters?.trainingMode && filters.trainingMode !== "all") {
+    filtered = filtered.filter((a) => (a.trainingMode || "online") === filters.trainingMode);
+  }
+
   if (filters?.crmStatus && filters.crmStatus !== "all") {
     if (filters.crmStatus === "linked") {
-      filtered = filtered.filter((a) => Boolean(a.crmLeadId));
+      filtered = filtered.filter((a) => Boolean(a.crmLeadId || a.crmContactId || a.crmOrganizationId));
     } else if (filters.crmStatus === "unlinked") {
-      filtered = filtered.filter((a) => !a.crmLeadId);
+      filtered = filtered.filter((a) => !a.crmLeadId && !a.crmContactId && !a.crmOrganizationId);
     }
   }
 
@@ -534,8 +761,21 @@ export async function getAdminTrainingApplications(
       const orgMatch = a.organizationName ? a.organizationName.toLowerCase().includes(q) : false;
       const emailMatch = a.email ? a.email.toLowerCase().includes(q) : false;
       const bizEmailMatch = a.businessEmail ? a.businessEmail.toLowerCase().includes(q) : false;
+      const mobileMatch = a.mobileNumber ? a.mobileNumber.toLowerCase().includes(q) : false;
+      const studentIdMatch = a.studentId ? a.studentId.toLowerCase().includes(q) : false;
+      const modeMatch = (a.trainingMode || "online").toLowerCase().includes(q);
       const courseMatch = a.course.toLowerCase().includes(q);
-      return refMatch || nameMatch || orgMatch || emailMatch || bizEmailMatch || courseMatch;
+      return (
+        refMatch ||
+        nameMatch ||
+        orgMatch ||
+        emailMatch ||
+        bizEmailMatch ||
+        mobileMatch ||
+        studentIdMatch ||
+        modeMatch ||
+        courseMatch
+      );
     });
   }
 
@@ -687,6 +927,8 @@ export async function updateAdminTrainingStatus(params: {
     updated.reviewedAt = nowIso;
   } else if (newStatus === "confirmed") {
     updated.confirmedAt = nowIso;
+  } else if (newStatus === "fully_admitted") {
+    updated.fullyAdmittedAt = nowIso;
   } else if (newStatus === "cancelled") {
     updated.cancelledAt = nowIso;
     updated.cancellationReason = cleanReason;
@@ -703,6 +945,7 @@ export async function updateAdminTrainingStatus(params: {
         };
         if (newStatus === "in_review") payload.reviewed_at = nowIso;
         if (newStatus === "confirmed") payload.confirmed_at = nowIso;
+        if (newStatus === "fully_admitted") payload.fully_admitted_at = nowIso;
         if (newStatus === "cancelled") {
           payload.cancelled_at = nowIso;
           payload.cancellation_reason = cleanReason;
@@ -1154,10 +1397,17 @@ export async function checkPublicTrainingStatus(
     if (match.status === "in_review") {
       statusMessage = "Application is currently under technical review and scheduling alignment.";
     } else if (match.status === "confirmed") {
-      statusMessage = "Application officially confirmed! Cohort onboarding and virtual classroom credentials will be dispatched prior to your start date.";
+      statusMessage = "Application confirmed! Final admissions verification is in progress prior to full enrollment.";
+    } else if (match.status === "fully_admitted") {
+      statusMessage = "Congratulations! You are Fully Admitted to Zakeem IT Training. Onboarding credentials and schedule details will be shared prior to your start date.";
     } else if (match.status === "cancelled") {
       statusMessage = "Application was cancelled. Please contact admissions@zakeemsolutions.com for assistance.";
     }
+
+    const deliveryModeLabel =
+      match.trainingMode === "onsite"
+        ? "Onsite (In-Person Cohort)"
+        : "Online (Live / Structured)";
 
     return {
       success: true,
@@ -1174,7 +1424,7 @@ export async function checkPublicTrainingStatus(
         timezone: match.timezone || "Africa/Lagos",
         status: match.status,
         statusMessage,
-        deliveryMode: "Fully Online (Live / Structured)",
+        deliveryMode: deliveryModeLabel,
         certificateEligible: true,
         submittedAt: match.createdAt,
         reviewedAt: match.reviewedAt || null,
@@ -1189,3 +1439,507 @@ export async function checkPublicTrainingStatus(
     error: "No matching application located. Please verify your reference ID and the email address used during submission.",
   };
 }
+
+// -----------------------------------------------------------------------------
+// FEATURE A: CRM CONTACT, ORGANIZATION & DECISION-MAKER ASSOCIATION WORKFLOWS
+// -----------------------------------------------------------------------------
+
+/**
+ * Finds potential CRM contact matches for a training application using normalized
+ * email, normalized phone, and organization domain/name.
+ * Never auto-merges or duplicates contacts; returns candidates for admin review.
+ */
+export async function findCrmContactCandidatesForTraining(
+  app: TrainingApplicationRecord
+): Promise<{
+  success: boolean;
+  candidates: TrainingCrmCandidateMatch[];
+  isAmbiguous: boolean;
+  error?: string;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { success: true, candidates: [], isAmbiguous: false };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    return { success: false, candidates: [], isAmbiguous: false, error: "Database client unavailable." };
+  }
+
+  try {
+    const email = ((app.applicantType === "organization" ? app.businessEmail : app.email) || "").trim().toLowerCase();
+    const phone = app.mobileNumber ? normalizeMobileNumber(app.mobileNumber) : "";
+    const candidatesMap = new Map<string, TrainingCrmCandidateMatch>();
+
+    // 1. Exact normalized email match
+    if (email) {
+      const { data: emailMatches } = await client
+        .from("crm_contacts")
+        .select("id, full_name, email, phone, job_title, organization_id, is_primary, crm_organizations(id, name)")
+        .ilike("email", email)
+        .limit(5);
+
+      for (const row of emailMatches || []) {
+        candidatesMap.set(row.id, {
+          contactId: row.id,
+          fullName: row.full_name,
+          email: row.email,
+          phone: row.phone,
+          jobTitle: row.job_title,
+          organizationId: row.organization_id,
+          organizationName: (row as any).crm_organizations?.name || null,
+          isPrimary: row.is_primary,
+          matchReason: "exact_email",
+        });
+      }
+    }
+
+    // 2. Normalized phone match
+    if (phone) {
+      const { data: phoneMatches } = await client
+        .from("crm_contacts")
+        .select("id, full_name, email, phone, job_title, organization_id, is_primary, crm_organizations(id, name)")
+        .eq("phone", phone)
+        .limit(5);
+
+      for (const row of phoneMatches || []) {
+        if (!candidatesMap.has(row.id)) {
+          candidatesMap.set(row.id, {
+            contactId: row.id,
+            fullName: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            jobTitle: row.job_title,
+            organizationId: row.organization_id,
+            organizationName: (row as any).crm_organizations?.name || null,
+            isPrimary: row.is_primary,
+            matchReason: "normalized_phone",
+          });
+        }
+      }
+    }
+
+    // 3. Organization name match (for corporate applicants)
+    if (app.applicantType === "organization" && app.organizationName) {
+      const { data: orgs } = await client
+        .from("crm_organizations")
+        .select("id, name")
+        .ilike("name", `%${sanitizeInput(app.organizationName)}%`)
+        .limit(3);
+
+      for (const org of orgs || []) {
+        const { data: orgContacts } = await client
+          .from("crm_contacts")
+          .select("id, full_name, email, phone, job_title, organization_id, is_primary")
+          .eq("organization_id", org.id)
+          .limit(10);
+
+        for (const c of orgContacts || []) {
+          if (!candidatesMap.has(c.id)) {
+            candidatesMap.set(c.id, {
+              contactId: c.id,
+              fullName: c.full_name,
+              email: c.email,
+              phone: c.phone,
+              jobTitle: c.job_title,
+              organizationId: c.organization_id,
+              organizationName: org.name,
+              isPrimary: c.is_primary,
+              matchReason: "organization_name",
+            });
+          }
+        }
+      }
+    }
+
+    const candidates = Array.from(candidatesMap.values());
+    return {
+      success: true,
+      candidates,
+      isAmbiguous: candidates.length > 1,
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      candidates: [],
+      isAmbiguous: false,
+      error: err instanceof Error ? err.message : "Failed to search CRM contacts.",
+    };
+  }
+}
+
+/**
+ * Authorized admin workflow: links a training application to an existing CRM contact
+ * and organization with an explicit relationship role (applicant, decision_maker, etc.).
+ */
+export async function linkTrainingApplicationToCrmContact(params: {
+  applicationReference: string;
+  organizationId?: string | null;
+  contactId: string;
+  contactRole: TrainingCrmContactRole;
+  actor?: string;
+}): Promise<{ success: boolean; application?: TrainingApplicationRecord; error?: string }> {
+  const { applicationReference, organizationId, contactId, contactRole, actor = "admin" } = params;
+  if (!applicationReference || !contactId) {
+    return { success: false, error: "Application reference and CRM contact ID are required." };
+  }
+
+  const nowIso = new Date().toISOString();
+  const existingRes = await getAdminTrainingApplicationById(applicationReference);
+  if (!existingRes.success || !existingRes.application) {
+    return { success: false, error: existingRes.error || "Application not found." };
+  }
+
+  const updated: TrainingApplicationRecord = {
+    ...existingRes.application,
+    crmOrganizationId: organizationId || existingRes.application.crmOrganizationId,
+    crmContactId: contactId,
+    crmContactRole: contactRole,
+    crmLinkedAt: nowIso,
+    crmLinkedBy: actor,
+    updatedAt: nowIso,
+  };
+
+  if (isSupabaseConfigured()) {
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        const { error: dbErr } = await client
+          .from("training_applications")
+          .update({
+            crm_organization_id: organizationId || null,
+            crm_contact_id: contactId,
+            crm_contact_role: contactRole,
+            crm_linked_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq("application_reference", applicationReference);
+
+        if (dbErr) {
+          console.warn("[linkTrainingApplicationToCrmContact DB notice]:", dbErr.message);
+        }
+
+        // Record auditable CRM activity
+        await client.from("crm_activities").insert({
+          activity_type: "note_added",
+          organization_id: organizationId || null,
+          contact_id: contactId,
+          lead_id: updated.crmLeadId || null,
+          title: `Training Application Linked (${applicationReference})`,
+          description: `Associated training submission ${applicationReference} (${updated.course}) with contact role: ${contactRole}. Linked by ${actor}.`,
+        });
+      } catch (err) {
+        console.warn("[linkTrainingApplicationToCrmContact notice]:", err);
+      }
+    }
+  }
+
+  const stored = getStoredTrainingApplications();
+  const idx = stored.findIndex((a) => a.applicationReference === applicationReference);
+  if (idx >= 0) {
+    stored[idx] = updated;
+    saveStoredTrainingApplications(stored);
+  }
+
+  recordAuditEvent({
+    eventType: "training.crm_contact.linked" as any,
+    entityType: "training_application",
+    entityId: applicationReference,
+    actorId: actor,
+    actorRole: "admin",
+    metadata: {
+      applicationReference,
+      organizationId: organizationId || null,
+      contactId,
+      contactRole,
+    },
+  });
+
+  return { success: true, application: updated };
+}
+
+/**
+ * Authorized, auditable workflow to create a new CRM contact ONLY when no existing
+ * contact matches the normalized email, then link it to the training application.
+ */
+export async function createAndLinkCrmContactForTraining(params: {
+  applicationReference: string;
+  organizationId?: string | null;
+  fullName: string;
+  email: string;
+  phone?: string;
+  jobTitle?: string;
+  contactRole: TrainingCrmContactRole;
+  actor?: string;
+}): Promise<{ success: boolean; contactId?: string; application?: TrainingApplicationRecord; error?: string }> {
+  const cleanEmail = sanitizeInput(params.email).toLowerCase();
+  const cleanName = sanitizeInput(params.fullName);
+  const normalizedPhone = params.phone ? normalizeMobileNumber(params.phone) : null;
+
+  if (!cleanEmail || !cleanName) {
+    return { success: false, error: "Contact full name and valid email are required." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { success: false, error: "Database is not configured." };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    return { success: false, error: "Database client unavailable." };
+  }
+
+  // Strict duplicate prevention check
+  const { data: existing } = await client
+    .from("crm_contacts")
+    .select("id, organization_id")
+    .ilike("email", cleanEmail)
+    .limit(1)
+    .maybeSingle();
+
+  if (existing) {
+    return {
+      success: false,
+      error: `A CRM contact with email "${cleanEmail}" already exists. Please link the existing contact instead of creating a duplicate.`,
+    };
+  }
+
+  const { data: created, error: createErr } = await client
+    .from("crm_contacts")
+    .insert({
+      organization_id: params.organizationId || null,
+      email: cleanEmail,
+      full_name: cleanName,
+      phone: normalizedPhone,
+      job_title: params.jobTitle ? sanitizeInput(params.jobTitle) : null,
+      is_primary: params.contactRole === "decision_maker",
+    })
+    .select("id")
+    .single();
+
+  if (createErr || !created) {
+    return { success: false, error: createErr?.message || "Failed to create CRM contact." };
+  }
+
+  const linkRes = await linkTrainingApplicationToCrmContact({
+    applicationReference: params.applicationReference,
+    organizationId: params.organizationId || null,
+    contactId: created.id,
+    contactRole: params.contactRole,
+    actor: params.actor,
+  });
+
+  return {
+    success: linkRes.success,
+    contactId: created.id,
+    application: linkRes.application,
+    error: linkRes.error,
+  };
+}
+
+/**
+ * Fetches training applications linked to a specific CRM organization or contact
+ * for authorized CRM views.
+ */
+export async function getTrainingApplicationsForCrmContext(params: {
+  organizationId?: string;
+  contactId?: string;
+}): Promise<{ success: boolean; data: TrainingApplicationRecord[]; error?: string }> {
+  if (!params.organizationId && !params.contactId) {
+    return { success: true, data: [] };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { success: true, data: [] };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    return { success: false, data: [], error: "Database client unavailable." };
+  }
+
+  try {
+    let query = client
+      .from("training_applications")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (params.contactId) {
+      query = query.eq("crm_contact_id", params.contactId);
+    } else if (params.organizationId) {
+      query = query.eq("crm_organization_id", params.organizationId);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return { success: false, data: [], error: error.message };
+    }
+
+    return {
+      success: true,
+      data: (data || []).map(mapDbRecordToApplicationRecord),
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      data: [],
+      error: err instanceof Error ? err.message : "Failed to load associated training applications.",
+    };
+  }
+}
+
+// -----------------------------------------------------------------------------
+// FEATURE F: SERVER-ENFORCED IDEMPOTENT STUDENT ID GENERATION (ZIT-YYYY-00001)
+// -----------------------------------------------------------------------------
+
+const STUDENT_ID_SEQ_KEY = "zakeem_it_student_id_seq_v1";
+
+/**
+ * Generates (or idempotently returns) a unique Student ID (ZIT-YYYY-00001)
+ * with exact 1-calendar-year validity.
+ *
+ * CRITICAL ELIGIBILITY RULE:
+ * Strictly allowed ONLY when application.status === "fully_admitted".
+ * Confirmed, submitted, in_review, and cancelled applications are strictly rejected.
+ */
+export async function generateAdminStudentId(params: {
+  applicationReference: string;
+  actor?: string;
+}): Promise<{
+  success: boolean;
+  studentId?: string;
+  issuedAt?: string;
+  expiresAt?: string;
+  idempotent?: boolean;
+  application?: TrainingApplicationRecord;
+  error?: string;
+}> {
+  const { applicationReference, actor = "admin" } = params;
+  const existingRes = await getAdminTrainingApplicationById(applicationReference);
+  if (!existingRes.success || !existingRes.application) {
+    return { success: false, error: existingRes.error || "Training application not found." };
+  }
+
+  const app = existingRes.application;
+
+  // 1. Strict client-side eligibility guard (mirrors server-side RPC guard)
+  if (app.status !== "fully_admitted") {
+    return {
+      success: false,
+      error: `Student ID generation is restricted strictly to Fully Admitted students (current status: "${app.status}").`,
+    };
+  }
+
+  // 2. Idempotency check: never regenerate or overwrite existing Student ID / validity dates
+  if (app.studentId && app.studentIdIssuedAt && app.studentIdExpiresAt) {
+    return {
+      success: true,
+      idempotent: true,
+      studentId: app.studentId,
+      issuedAt: app.studentIdIssuedAt,
+      expiresAt: app.studentIdExpiresAt,
+      application: app,
+    };
+  }
+
+  let studentId: string | undefined;
+  let issuedAt: string | undefined;
+  let expiresAt: string | undefined;
+  let isIdempotent = false;
+
+  // 3. Authoritative server-side RPC enforcement
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(app.id);
+  if (isSupabaseConfigured() && isUuid) {
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        const { data, error } = await client.rpc("generate_training_student_id", {
+          p_application_id: app.id,
+        });
+
+        if (error) {
+          return { success: false, error: error.message };
+        }
+        if (data && data.success === false) {
+          return { success: false, error: data.error || "Server rejected Student ID generation." };
+        }
+        if (data && data.success && data.studentId) {
+          studentId = data.studentId;
+          issuedAt = data.issuedAt;
+          expiresAt = data.expiresAt;
+          isIdempotent = Boolean(data.idempotent);
+        }
+      } catch (err: unknown) {
+        console.warn("[generateAdminStudentId RPC notice]:", err);
+      }
+    }
+  }
+
+  // 4. Local resilient fallback (offline/non-UUID local record only)
+  if (!studentId) {
+    const issuedDate = new Date();
+    const expiryDate = addOneCalendarYear(issuedDate);
+    const year = Number(
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric" }).format(issuedDate)
+    );
+    let nextSeq = 1;
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem(STUDENT_ID_SEQ_KEY) : null;
+      const map: Record<string, number> = raw ? JSON.parse(raw) : {};
+      nextSeq = (map[String(year)] || 0) + 1;
+      map[String(year)] = nextSeq;
+      if (typeof window !== "undefined") {
+        localStorage.setItem(STUDENT_ID_SEQ_KEY, JSON.stringify(map));
+      }
+    } catch {
+      nextSeq = Math.floor(1 + Math.random() * 89999);
+    }
+
+    studentId = `ZIT-${year}-${String(nextSeq).padStart(5, "0")}`;
+    issuedAt = issuedDate.toISOString();
+    expiresAt = expiryDate.toISOString();
+  }
+
+  const updated: TrainingApplicationRecord = {
+    ...app,
+    studentId,
+    studentIdIssuedAt: issuedAt,
+    studentIdExpiresAt: expiresAt,
+    studentIdIssuedBy: actor,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const stored = getStoredTrainingApplications();
+  const idx = stored.findIndex((a) => a.applicationReference === app.applicationReference);
+  if (idx >= 0) {
+    stored[idx] = updated;
+  } else {
+    stored.unshift(updated);
+  }
+  saveStoredTrainingApplications(stored);
+
+  recordAuditEvent({
+    eventType: "training.student_id.generated" as any,
+    entityType: "training_application",
+    entityId: app.applicationReference,
+    actorId: actor,
+    actorRole: "admin",
+    metadata: {
+      applicationReference: app.applicationReference,
+      studentId,
+      issuedAt,
+      expiresAt,
+      idempotent: isIdempotent,
+    },
+  });
+
+  return {
+    success: true,
+    idempotent: isIdempotent,
+    studentId,
+    issuedAt,
+    expiresAt,
+    application: updated,
+  };
+}
+

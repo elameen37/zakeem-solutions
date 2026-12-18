@@ -62,6 +62,8 @@ export interface TrainingDraftData {
   email: string;
   organizationName: string;
   businessEmail: string;
+  mobileNumber: string;
+  trainingMode: "online" | "onsite" | "";
   course: string;
   customTrainingRequest: string;
   preferredStartDate: string;
@@ -198,12 +200,18 @@ export function sanitizeTrainingDraft(raw: unknown): TrainingDraftData {
     });
   }
 
+  const rawMode = obj.trainingMode;
+  const trainingMode: "online" | "onsite" | "" =
+    rawMode === "online" || rawMode === "onsite" ? rawMode : "";
+
   return {
     applicantType,
     fullName: sanitizeString(obj.fullName, 120),
     email: sanitizeString(obj.email, 150),
     organizationName: sanitizeString(obj.organizationName, 150),
     businessEmail: sanitizeString(obj.businessEmail, 150),
+    mobileNumber: sanitizeString(obj.mobileNumber, 30),
+    trainingMode,
     course: sanitizeString(obj.course, 120),
     customTrainingRequest: sanitizeString(obj.customTrainingRequest, 1000),
     preferredStartDate: sanitizeString(obj.preferredStartDate, 30),
@@ -269,6 +277,7 @@ export function isDraftEmpty<K extends PublicFormKey>(
         !d.email?.trim() &&
         !d.organizationName?.trim() &&
         !d.businessEmail?.trim() &&
+        !d.mobileNumber?.trim() &&
         !d.course?.trim() &&
         !d.customTrainingRequest?.trim() &&
         !d.preferredStartDate?.trim() &&

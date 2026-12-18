@@ -6,6 +6,7 @@ import { MobileTabBar } from "./MobileTabBar";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { FontSizeControl } from "@/components/ui/FontSizeControl";
 import { CookieConsentBanner } from "@/components/cookie/CookieConsentBanner";
+import { FloatingFeedbackWidget } from "@/components/feedback/FloatingFeedbackWidget";
 
 const GlobalSearchModal = React.lazy(() =>
   import("@/components/search/GlobalSearchModal").then((m) => ({ default: m.GlobalSearchModal }))
@@ -64,6 +65,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       <Footer />
       <MobileTabBar />
       <BackToTop />
+      <FloatingFeedbackWidget />
       <React.Suspense fallback={null}>
         <GlobalSearchModal />
         <ZakkyAIChatWidget />

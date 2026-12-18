@@ -1,0 +1,213 @@
+/**
+ * Zakeem Solutions — Website Feedback Submission Service
+ * Reuses existing dispatch-notification infrastructure with rate limiting,
+ * honeypot bot protection, input sanitization, and duplicate-submit protection.
+ */
+
+import {
+  dispatchWebsiteFeedbackNotifications,
+  sanitizeEmailHeaderValue,
+} from "@/lib/notificationService";
+import { recordAuditEvent } from "@/lib/auditTelemetry";
+import { isValidEmailAddress, sanitizeInput } from "@/lib/trainingValidation";
+
+export const FEEDBACK_CATEGORIES = [
+  "General Feedback",
+  "Website Experience",
+  "Product Enquiry",
+  "Bug Report",
+  "Feature Suggestion",
+  "Other",
+] as const;
+
+export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
+
+export interface FeedbackFormPayload {
+  name: string;
+  email: string;
+  category: FeedbackCategory;
+  message: string;
+  pageContext?: string;
+  honeypot?: string;
+}
+
+export interface FeedbackValidationErrors {
+  name?: string;
+  email?: string;
+  category?: string;
+  message?: string;
+  general?: string;
+}
+
+export interface FeedbackSubmissionResult {
+  success: boolean;
+  referenceId?: string;
+  internalDelivered?: boolean;
+  acknowledgementDelivered?: boolean;
+  error?: string;
+}
+
+export const FEEDBACK_MIN_MESSAGE_LENGTH = 10;
+export const FEEDBACK_MAX_MESSAGE_LENGTH = 2500;
+const COOLDOWN_MS = 15_000;
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_WINDOW = 3;
+
+let lastFeedbackSubmitAt = 0;
+const recentSubmissionTimestamps: number[] = [];
+
+export function resetFeedbackRateLimiterForTests(): void {
+  lastFeedbackSubmitAt = 0;
+  recentSubmissionTimestamps.length = 0;
+}
+
+export function generateFeedbackReferenceId(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+  return `ZFB-${y}${m}-${rand}`;
+}
+
+export function validateFeedbackPayload(payload: Partial<FeedbackFormPayload>): {
+  isValid: boolean;
+  errors: FeedbackValidationErrors;
+} {
+  const errors: FeedbackValidationErrors = {};
+  const cleanName = sanitizeInput(payload.name || "");
+  const cleanEmail = sanitizeInput(payload.email || "");
+  const cleanMsg = (payload.message || "").trim();
+
+  if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
+    errors.name = "Please enter your name (2–120 characters).";
+  }
+
+  if (!cleanEmail || !isValidEmailAddress(cleanEmail)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!payload.category || !FEEDBACK_CATEGORIES.includes(payload.category as FeedbackCategory)) {
+    errors.category = "Please select a valid feedback category.";
+  }
+
+  if (!cleanMsg || cleanMsg.length < FEEDBACK_MIN_MESSAGE_LENGTH) {
+    errors.message = `Please enter at least ${FEEDBACK_MIN_MESSAGE_LENGTH} characters of feedback.`;
+  } else if (cleanMsg.length > FEEDBACK_MAX_MESSAGE_LENGTH) {
+    errors.message = `Message cannot exceed ${FEEDBACK_MAX_MESSAGE_LENGTH} characters.`;
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+/**
+ * Validates, rate-limits, and dispatches website feedback to info@zakeemsolutions.com
+ * plus automatic acknowledgement to the sender via existing dispatch-notification infrastructure.
+ */
+export async function submitWebsiteFeedback(
+  payload: FeedbackFormPayload
+): Promise<FeedbackSubmissionResult> {
+  // 1. Honeypot anti-bot guard
+  if (payload.honeypot && payload.honeypot.trim().length > 0) {
+    return {
+      success: false,
+      error: "Automated submission rejected.",
+    };
+  }
+
+  // 2. Input validation
+  const validation = validateFeedbackPayload(payload);
+  if (!validation.isValid) {
+    return {
+      success: false,
+      error: Object.values(validation.errors)[0] || "Please check all required fields.",
+    };
+  }
+
+  // 3. Rate limiting (cooldown + sliding window)
+  const now = Date.now();
+  if (now - lastFeedbackSubmitAt < COOLDOWN_MS) {
+    return {
+      success: false,
+      error: "Please wait a few seconds before submitting another feedback message.",
+    };
+  }
+
+  while (recentSubmissionTimestamps.length > 0 && now - recentSubmissionTimestamps[0] > WINDOW_MS) {
+    recentSubmissionTimestamps.shift();
+  }
+
+  if (recentSubmissionTimestamps.length >= MAX_PER_WINDOW) {
+    return {
+      success: false,
+      error: "Feedback submission limit reached. Please try again in a few minutes.",
+    };
+  }
+
+  lastFeedbackSubmitAt = now;
+  recentSubmissionTimestamps.push(now);
+
+  const referenceId = generateFeedbackReferenceId();
+  const submittedAt = new Date().toISOString();
+  const cleanName = sanitizeEmailHeaderValue(payload.name).slice(0, 120);
+  const cleanEmail = sanitizeEmailHeaderValue(payload.email).toLowerCase().slice(0, 254);
+  const cleanCategory = payload.category;
+  const cleanPageContext = sanitizeEmailHeaderValue(payload.pageContext || "/").slice(0, 200);
+  const cleanMessage = payload.message.replace(/\r\n/g, "\n").trim().slice(0, FEEDBACK_MAX_MESSAGE_LENGTH);
+
+  try {
+    const { internalResult, acknowledgementResult } = await dispatchWebsiteFeedbackNotifications({
+      referenceId,
+      name: cleanName,
+      email: cleanEmail,
+      category: cleanCategory,
+      message: cleanMessage,
+      pageContext: cleanPageContext,
+      submittedAt,
+    });
+
+    const delivered = internalResult.success;
+
+    // Sanitized telemetry (never logs raw message content)
+    recordAuditEvent({
+      eventType: (delivered ? "feedback.submitted" : "feedback.delivery_failed") as any,
+      entityType: "notification",
+      entityId: referenceId,
+      metadata: {
+        referenceId,
+        category: cleanCategory,
+        pageContext: cleanPageContext,
+        internalDelivered: internalResult.success,
+        acknowledgementDelivered: acknowledgementResult.success,
+      },
+    });
+
+    if (!delivered) {
+      return {
+        success: false,
+        referenceId,
+        internalDelivered: false,
+        acknowledgementDelivered: acknowledgementResult.success,
+        error:
+          "We could not complete email delivery at this moment. Please try again shortly or email info@zakeemsolutions.com directly.",
+      };
+    }
+
+    return {
+      success: true,
+      referenceId,
+      internalDelivered: internalResult.success,
+      acknowledgementDelivered: acknowledgementResult.success,
+    };
+  } catch {
+    return {
+      success: false,
+      referenceId,
+      internalDelivered: false,
+      acknowledgementDelivered: false,
+      error: "Unable to send feedback right now. Please try again later.",
+    };
+  }
+}

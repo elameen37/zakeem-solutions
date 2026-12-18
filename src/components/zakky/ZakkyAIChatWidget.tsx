@@ -10,6 +10,7 @@ import { ZakkyMessage } from "../../lib/zakky/types";
 import { useZakkyVoice } from "../../lib/zakky/useZakkyVoice";
 import { cn } from "../../lib/utils";
 import { useTheme } from "../../context/ThemeContext";
+import { ZakkyMarkdownRenderer } from "./ZakkyMarkdownRenderer";
 
 const PROMPT_SUGGESTIONS = [
   "What modules are included in Zakeem Realty ERP?",
@@ -390,13 +391,21 @@ export const ZakkyAIChatWidget: React.FC = () => {
                     className={cn(
                       "max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed",
                       isUser
-                        ? "bg-[#e57804] text-white font-medium rounded-tr-none shadow-md shadow-[#e57804]/20 btn-keep-white"
+                        ? "bg-[#e57804] text-white font-medium rounded-tr-none shadow-md shadow-[#e57804]/20 btn-keep-white whitespace-pre-line"
                         : isDark
-                        ? "bg-[#091f3e] text-slate-200 border border-white/10 rounded-tl-none whitespace-pre-line shadow-lg"
-                        : "bg-slate-100 text-slate-800 border border-slate-200 rounded-tl-none whitespace-pre-line shadow-xs"
+                        ? "bg-[#091f3e] text-slate-200 border border-white/10 rounded-tl-none shadow-lg"
+                        : "bg-slate-100 text-slate-800 border border-slate-200 rounded-tl-none shadow-xs"
                     )}
                   >
-                    {msg.content}
+                    {isUser ? (
+                      msg.content
+                    ) : (
+                      <ZakkyMarkdownRenderer
+                        content={msg.content}
+                        isDark={isDark}
+                        onNavigate={() => setIsOpen(false)}
+                      />
+                    )}
                   </div>
 
                   {/* Actions / CTA Links */}
@@ -492,22 +501,28 @@ export const ZakkyAIChatWidget: React.FC = () => {
               <div className="flex flex-col items-start">
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-2xl rounded-tl-none px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-lg border",
+                    "max-w-[85%] rounded-2xl rounded-tl-none px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-lg border",
                     isDark
                       ? "bg-[#091f3e] text-slate-200 border-[#e57804]/30"
                       : "bg-slate-100 text-slate-800 border-[#e57804]/40"
                   )}
                 >
-                  {streamingContent || (
+                  {streamingContent ? (
+                    <>
+                      <ZakkyMarkdownRenderer
+                        content={streamingContent}
+                        isDark={isDark}
+                        onNavigate={() => setIsOpen(false)}
+                      />
+                      <span className="inline-block w-1.5 h-4 ml-1 bg-[#e57804] animate-pulse align-middle" />
+                    </>
+                  ) : (
                     <span className="flex items-center gap-1.5 text-slate-400">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#e57804] animate-pulse" />
                       <span className="w-1.5 h-1.5 rounded-full bg-[#e57804] animate-pulse delay-150" />
                       <span className="w-1.5 h-1.5 rounded-full bg-[#e57804] animate-pulse delay-300" />
                       <span className="ml-1 text-xs">Synthesizing verified response...</span>
                     </span>
-                  )}
-                  {streamingContent && (
-                    <span className="inline-block w-1.5 h-4 ml-1 bg-[#e57804] animate-pulse align-middle" />
                   )}
                 </div>
               </div>

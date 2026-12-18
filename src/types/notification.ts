@@ -42,11 +42,16 @@ export type TrainingNotificationEventType =
   | "it_training_internal_notification"
   | "it_training_applicant_confirmation";
 
+export type FeedbackNotificationEventType =
+  | "website_feedback_internal"
+  | "website_feedback_acknowledgement";
+
 export type NotificationEventType =
   | BookingNotificationEventType
   | InvitationNotificationEventType
   | CommercialPilotNotificationEventType
-  | TrainingNotificationEventType;
+  | TrainingNotificationEventType
+  | FeedbackNotificationEventType;
 
 /**
  * Supported email provider types:
@@ -167,6 +172,7 @@ export interface NotificationDispatchPayload {
   eventType: NotificationEventType;
   recipientEmail: string;
   recipientName: string;
+  replyTo?: string;
   subject: string;
   htmlContent?: string;
   textContent?: string;

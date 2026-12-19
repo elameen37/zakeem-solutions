@@ -67,6 +67,26 @@ function getSafeExtensionFromMime(mime: string): string {
   }
 }
 
+function mapPassportStorageError(rawMessage?: string): string {
+  const msg = (rawMessage || "").toLowerCase();
+  if (msg.includes("bucket not found") || msg.includes("not found")) {
+    return "Passport photograph upload is temporarily unavailable while secure storage is being finalized. You may submit your application without a photograph for now or try again shortly.";
+  }
+  if (msg.includes("payload too large") || msg.includes("exceeded") || msg.includes("size")) {
+    return "Your passport photograph exceeds the 2 MB limit. Please choose a smaller JPEG, PNG, or WebP image.";
+  }
+  if (msg.includes("mime") || msg.includes("invalid image") || msg.includes("unsupported")) {
+    return "Unsupported photograph format. Please upload a valid JPEG, PNG, or WebP image.";
+  }
+  if (msg.includes("row-level security") || msg.includes("unauthorized") || msg.includes("permission")) {
+    return "Unable to store the passport photograph right now due to a storage permission check. Please try again or submit without a photograph and share it with Admissions.";
+  }
+  if (msg.includes("network") || msg.includes("fetch") || msg.includes("timeout")) {
+    return "A network interruption occurred while uploading your passport photograph. Please check your connection and try again.";
+  }
+  return "We could not upload your passport photograph right now. Please try again or submit without a photograph and send it to admissions@zakeemsolutions.com.";
+}
+
 /**
  * Uploads an applicant's passport photograph to the private Supabase Storage bucket
  * using a non-predictable generated object key (prevents overwrite and filename injection).
@@ -109,7 +129,7 @@ export async function uploadTrainingPassportPhoto(
 
   const client = getSupabaseClient();
   if (!client || !client.storage) {
-    return { success: false, error: "Storage client unavailable." };
+    return { success: false, error: mapPassportStorageError("Storage client unavailable") };
   }
 
   try {
@@ -119,7 +139,7 @@ export async function uploadTrainingPassportPhoto(
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapPassportStorageError(error.message) };
     }
 
     return {
@@ -131,7 +151,7 @@ export async function uploadTrainingPassportPhoto(
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Passport photograph upload failed.",
+      error: mapPassportStorageError(err instanceof Error ? err.message : undefined),
     };
   }
 }
@@ -153,7 +173,7 @@ export async function getAdminPassportSignedUrl(
 
   const client = getSupabaseClient();
   if (!client || !client.storage) {
-    return { success: false, error: "Storage client unavailable." };
+    return { success: false, error: "Passport storage is currently unavailable." };
   }
 
   try {
@@ -162,13 +182,16 @@ export async function getAdminPassportSignedUrl(
       .createSignedUrl(photoPath, 300);
 
     if (error || !data?.signedUrl) {
-      return { success: false, error: error?.message || "Could not generate signed URL." };
+      return {
+        success: false,
+        error: "Unable to load passport photograph preview right now.",
+      };
     }
     return { success: true, signedUrl: data.signedUrl };
-  } catch (err: unknown) {
+  } catch {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Signed URL generation failed.",
+      error: "Unable to load passport photograph preview right now.",
     };
   }
 }

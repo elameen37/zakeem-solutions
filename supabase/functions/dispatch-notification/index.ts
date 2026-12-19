@@ -1137,6 +1137,76 @@ serve(async (req: Request) => {
       }
     }
 
+    // Persist privacy-safe website feedback delivery metadata for Admin Feedback Desk
+    if (
+      supabaseServiceKey &&
+      (eventType === "website_feedback_internal" || eventType === "website_feedback_acknowledgement")
+    ) {
+      try {
+        const refId = String(templateData.referenceId || "").trim().slice(0, 64);
+        if (refId) {
+          const adminClient = createClient(supabaseUrl, supabaseServiceKey, {
+            auth: { persistSession: false },
+          });
+
+          const allowedCategories = [
+            "General Feedback",
+            "Website Experience",
+            "Product Enquiry",
+            "Bug Report",
+            "Feature Suggestion",
+            "Other",
+          ];
+          const rawCat = String(templateData.category || "General Feedback");
+          const safeCategory = allowedCategories.includes(rawCat) ? rawCat : "Other";
+          const safePageContext = templateData.pageContext
+            ? String(templateData.pageContext).slice(0, 200)
+            : null;
+
+          const { data: existingRow } = await adminClient
+            .from("website_feedback_submissions")
+            .select("internal_delivered, acknowledgement_delivered")
+            .eq("reference_id", refId)
+            .maybeSingle();
+
+          const internalDelivered =
+            eventType === "website_feedback_internal"
+              ? Boolean(dispatchResult.success)
+              : Boolean(existingRow?.internal_delivered);
+          const ackDelivered =
+            eventType === "website_feedback_acknowledgement"
+              ? Boolean(dispatchResult.success)
+              : Boolean(existingRow?.acknowledgement_delivered);
+
+          const deliveryStatus =
+            internalDelivered && ackDelivered
+              ? "delivered"
+              : internalDelivered || ackDelivered
+              ? "partial"
+              : "failed";
+
+          await adminClient
+            .from("website_feedback_submissions")
+            .upsert(
+              {
+                reference_id: refId,
+                category: safeCategory,
+                page_context: safePageContext,
+                delivery_status: deliveryStatus,
+                internal_delivered: internalDelivered,
+                acknowledgement_delivered: ackDelivered,
+                error_summary: dispatchResult.success
+                  ? null
+                  : String(dispatchResult.error || "Email delivery failed").slice(0, 240),
+              },
+              { onConflict: "reference_id" }
+            );
+        }
+      } catch (fbDbErr) {
+        console.error("Failed to sync website_feedback_submissions record:", fbDbErr);
+      }
+    }
+
     const latencyMs = Date.now() - startTime;
     console.log(`[Notification] ${eventType} -> ${maskEmailForLogs(recipientEmail)} [${dispatchResult.provider}] status=${dispatchResult.success ? "OK" : "FAIL"} latency=${latencyMs}ms`);
 

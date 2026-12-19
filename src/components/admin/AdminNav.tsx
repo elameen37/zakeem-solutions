@@ -14,12 +14,13 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  MessageSquarePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminNavProps {
-  currentTab?: "operations" | "leads" | "opportunities" | "organizations" | "contacts" | "scheduling" | "invitations" | "training" | "reports" | "settings";
-  activeDesk?: "operations" | "workspace" | "leads" | "opportunities" | "organizations" | "contacts" | "scheduling" | "invitations" | "training" | "pipeline" | "accounts" | "reports" | "settings";
+  currentTab?: "operations" | "leads" | "opportunities" | "organizations" | "contacts" | "scheduling" | "invitations" | "training" | "feedback" | "reports" | "settings";
+  activeDesk?: "operations" | "workspace" | "leads" | "opportunities" | "organizations" | "contacts" | "scheduling" | "invitations" | "training" | "feedback" | "pipeline" | "accounts" | "reports" | "settings";
 }
 
 export const AdminNav: React.FC<AdminNavProps> = ({ currentTab, activeDesk }) => {
@@ -39,6 +40,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({ currentTab, activeDesk }) =>
   const isScheduling = (active === "scheduling" && !location.search.includes("tab=invitations")) || (path.startsWith("/admin/scheduling") && !location.search.includes("tab=invitations"));
   const isInvitations = active === "invitations" || path === "/admin/invitations" || (path.startsWith("/admin/scheduling") && location.search.includes("tab=invitations"));
   const isTraining = active === "training" || path === "/admin/training" || path.startsWith("/admin/training");
+  const isFeedback = active === "feedback" || path === "/admin/feedback" || path.startsWith("/admin/feedback");
   const isReports = active === "reports" || path.startsWith("/admin/crm/reports");
   const isSettings = active === "settings" || path.startsWith("/admin/settings");
 
@@ -280,6 +282,21 @@ export const AdminNav: React.FC<AdminNavProps> = ({ currentTab, activeDesk }) =>
             >
               <GraduationCap className="w-3.5 h-3.5" />
               <span>IT Training</span>
+            </Link>
+
+            {/* Website Feedback Desk */}
+            <Link
+              to="/admin/feedback"
+              data-active={isFeedback ? "true" : undefined}
+              className={cn(
+                "px-3.5 py-2 rounded-xl text-xs font-mono font-medium transition-all flex items-center gap-2 whitespace-nowrap shrink-0",
+                isFeedback
+                  ? "bg-[#e57804] text-white shadow-lg shadow-[#e57804]/20"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
+              )}
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5" />
+              <span>Feedback</span>
             </Link>
 
             {/* Commercial Intelligence & Reports */}

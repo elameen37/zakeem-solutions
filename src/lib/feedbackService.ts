@@ -10,6 +10,7 @@ import {
 } from "@/lib/notificationService";
 import { recordAuditEvent } from "@/lib/auditTelemetry";
 import { isValidEmailAddress, sanitizeInput } from "@/lib/trainingValidation";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export const FEEDBACK_CATEGORIES = [
   "General Feedback",
@@ -45,6 +46,90 @@ export interface FeedbackSubmissionResult {
   internalDelivered?: boolean;
   acknowledgementDelivered?: boolean;
   error?: string;
+}
+
+export type FeedbackDeliveryStatus = "queued" | "delivered" | "partial" | "failed";
+
+export interface WebsiteFeedbackRecord {
+  id: string;
+  referenceId: string;
+  category: FeedbackCategory | string;
+  pageContext: string | null;
+  deliveryStatus: FeedbackDeliveryStatus;
+  internalDelivered: boolean;
+  acknowledgementDelivered: boolean;
+  errorSummary: string | null;
+  createdAt: string;
+}
+
+/**
+ * Fetches website feedback delivery logs for authorized administrators.
+ * Protected server-side by RLS (public.is_admin()).
+ */
+export async function fetchAdminFeedbackSubmissions(): Promise<{
+  data: WebsiteFeedbackRecord[];
+  error?: string;
+}> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { data: [], error: "Supabase database is not configured in this environment." };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("website_feedback_submissions")
+      .select(
+        "id, reference_id, category, page_context, delivery_status, internal_delivered, acknowledgement_delivered, error_summary, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (error) {
+      return { data: [], error: error.message || "Unable to load website feedback records." };
+    }
+
+    const mapped: WebsiteFeedbackRecord[] = (data || []).map((row: any) => ({
+      id: row.id,
+      referenceId: row.reference_id,
+      category: row.category,
+      pageContext: row.page_context ?? null,
+      deliveryStatus: (row.delivery_status || "queued") as FeedbackDeliveryStatus,
+      internalDelivered: Boolean(row.internal_delivered),
+      acknowledgementDelivered: Boolean(row.acknowledgement_delivered),
+      errorSummary: row.error_summary ?? null,
+      createdAt: row.created_at,
+    }));
+
+    return { data: mapped };
+  } catch (err: any) {
+    return { data: [], error: err?.message || "Unexpected error loading feedback submissions." };
+  }
+}
+
+/**
+ * Removes a feedback delivery log entry (admin only via RLS).
+ */
+export async function deleteAdminFeedbackSubmission(id: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: "Supabase database is not configured." };
+  }
+
+  try {
+    const { error } = await supabase
+      .from("website_feedback_submissions")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      return { success: false, error: error.message || "Unable to delete feedback record." };
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Unexpected error deleting feedback record." };
+  }
 }
 
 export const FEEDBACK_MIN_MESSAGE_LENGTH = 10;

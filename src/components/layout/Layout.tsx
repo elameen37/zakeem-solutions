@@ -40,11 +40,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   // Intercept all public & client routes when maintenance mode is active
   // Retain /login, /zakeem-admin3100, and /reset-password so administrators can authenticate
+  const normalizedPath = pathname.replace(/\/+$/, "").toLowerCase();
   if (
     isMaintenanceActive &&
-    pathname !== "/login" &&
-    pathname !== "/zakeem-admin3100" &&
-    pathname !== "/reset-password"
+    normalizedPath !== "/login" &&
+    normalizedPath !== "/zakeem-admin3100" &&
+    normalizedPath !== "/reset-password"
   ) {
     return <MaintenancePage />;
   }

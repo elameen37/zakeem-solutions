@@ -41,7 +41,8 @@ const AdminOrganizationsPage = React.lazy(() => import("@/pages/admin/AdminOrgan
 const AdminContactsPage = React.lazy(() => import("@/pages/admin/AdminContactsPage").then((m) => ({ default: m.default || m.AdminContactsPage })));
 const AdminReportsPage = React.lazy(() => import("@/pages/admin/AdminReportsPage").then((m) => ({ default: m.default || m.AdminReportsPage })));
 const AdminSettingsPage = React.lazy(() => import("@/pages/admin/AdminSettingsPage").then((m) => ({ default: m.default || m.AdminSettingsPage })));
-const AdminLoginPage = React.lazy(() => import("@/pages/admin/AdminLoginPage").then((m) => ({ default: m.AdminLoginPage })));
+import { AdminLoginPage } from "@/pages/admin/AdminLoginPage";
+const AdminFeedbackPage = React.lazy(() => import("@/pages/admin/AdminFeedbackPage").then((m) => ({ default: m.AdminFeedbackPage })));
 const NotFoundPage = React.lazy(() => import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const TrainingPage = React.lazy(() => import("@/pages/TrainingPage").then((m) => ({ default: m.TrainingPage })));
 const ITTrainingPage = React.lazy(() => import("@/pages/ITTrainingPage").then((m) => ({ default: m.ITTrainingPage })));
@@ -99,6 +100,7 @@ export const App: React.FC = () => {
               <Route path="/it-training/status" element={<TrainingStatusPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/zakeem-admin3100" element={<AdminLoginPage />} />
+              <Route path="/zakeem-admin3100/*" element={<AdminLoginPage />} />
               <Route path="/accept-invite" element={<AcceptInvitationPage />} />
               <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -200,6 +202,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute requiredRole="admin">
                     <AdminTrainingPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/feedback"
+                element={
+                  <ProtectedRoute requiredRole="admin">
+                    <AdminFeedbackPage />
                   </ProtectedRoute>
                 }
               />

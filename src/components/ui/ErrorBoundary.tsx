@@ -33,6 +33,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     this.setState({ errorInfo });
 
+    // Auto-recover once from stale lazy-loaded JS chunk errors after a fresh deployment
+    const msg = error?.message || "";
+    const isChunkLoadError =
+      error?.name === "ChunkLoadError" ||
+      msg.includes("Failed to fetch dynamically imported module") ||
+      msg.includes("Importing a module script failed") ||
+      msg.includes("Loading chunk");
+
+    if (isChunkLoadError && typeof window !== "undefined") {
+      try {
+        const lastReload = Number(window.sessionStorage.getItem("zakeem_chunk_reload_at") || "0");
+        if (Date.now() - lastReload > 30_000) {
+          window.sessionStorage.setItem("zakeem_chunk_reload_at", String(Date.now()));
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    }
+
     recordAuditEvent({
       eventType: "application.unexpected_error",
       entityType: "application",

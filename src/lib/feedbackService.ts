@@ -106,6 +106,72 @@ export async function fetchAdminFeedbackSubmissions(): Promise<{
 }
 
 /**
+ * Updates a feedback delivery log entry directly in public.website_feedback_submissions (admin only via RLS).
+ */
+export async function updateAdminFeedbackSubmission(
+  id: string,
+  updates: {
+    category?: FeedbackCategory;
+    deliveryStatus?: FeedbackDeliveryStatus;
+    internalDelivered?: boolean;
+    acknowledgementDelivered?: boolean;
+    errorSummary?: string | null;
+  }
+): Promise<{
+  success: boolean;
+  data?: WebsiteFeedbackRecord;
+  error?: string;
+}> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: "Supabase database is not configured." };
+  }
+
+  try {
+    const dbPayload: Record<string, unknown> = {};
+    if (updates.category !== undefined) dbPayload.category = updates.category;
+    if (updates.deliveryStatus !== undefined) dbPayload.delivery_status = updates.deliveryStatus;
+    if (updates.internalDelivered !== undefined) dbPayload.internal_delivered = updates.internalDelivered;
+    if (updates.acknowledgementDelivered !== undefined) {
+      dbPayload.acknowledgement_delivered = updates.acknowledgementDelivered;
+    }
+    if (updates.errorSummary !== undefined) {
+      const cleaned = (updates.errorSummary || "").trim();
+      dbPayload.error_summary = cleaned.length > 0 ? cleaned.slice(0, 240) : null;
+    }
+
+    const { data, error } = await supabase
+      .from("website_feedback_submissions")
+      .update(dbPayload)
+      .eq("id", id)
+      .select(
+        "id, reference_id, category, page_context, delivery_status, internal_delivered, acknowledgement_delivered, error_summary, created_at"
+      )
+      .single();
+
+    if (error || !data) {
+      return { success: false, error: error?.message || "Unable to update feedback record." };
+    }
+
+    return {
+      success: true,
+      data: {
+        id: data.id,
+        referenceId: data.reference_id,
+        category: data.category,
+        pageContext: data.page_context ?? null,
+        deliveryStatus: (data.delivery_status || "queued") as FeedbackDeliveryStatus,
+        internalDelivered: Boolean(data.internal_delivered),
+        acknowledgementDelivered: Boolean(data.acknowledgement_delivered),
+        errorSummary: data.error_summary ?? null,
+        createdAt: data.created_at,
+      },
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Unexpected error updating feedback record." };
+  }
+}
+
+/**
  * Removes a feedback delivery log entry (admin only via RLS).
  */
 export async function deleteAdminFeedbackSubmission(id: string): Promise<{

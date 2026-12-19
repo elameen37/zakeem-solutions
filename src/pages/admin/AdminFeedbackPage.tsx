@@ -11,6 +11,9 @@ import {
   Trash2,
   ExternalLink,
   Info,
+  Pencil,
+  X,
+  Save,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -18,9 +21,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
   FEEDBACK_CATEGORIES,
+  FeedbackCategory,
   WebsiteFeedbackRecord,
   FeedbackDeliveryStatus,
   fetchAdminFeedbackSubmissions,
+  updateAdminFeedbackSubmission,
   deleteAdminFeedbackSubmission,
 } from "@/lib/feedbackService";
 import { cn } from "@/lib/utils";
@@ -63,6 +68,15 @@ export const AdminFeedbackPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editingRecord, setEditingRecord] = useState<WebsiteFeedbackRecord | null>(null);
+  const [editCategory, setEditCategory] = useState<FeedbackCategory>("General Feedback");
+  const [editStatus, setEditStatus] = useState<FeedbackDeliveryStatus>("queued");
+  const [editInternalDelivered, setEditInternalDelivered] = useState(false);
+  const [editAckDelivered, setEditAckDelivered] = useState(false);
+  const [editErrorSummary, setEditErrorSummary] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const loadFeedback = useCallback(async () => {
     setLoading(true);
@@ -79,6 +93,62 @@ export const AdminFeedbackPage: React.FC = () => {
   useEffect(() => {
     loadFeedback();
   }, [loadFeedback]);
+
+  const handleQuickStatusUpdate = async (
+    record: WebsiteFeedbackRecord,
+    nextStatus: FeedbackDeliveryStatus
+  ) => {
+    setUpdatingId(record.id);
+    setError(null);
+    setActionNotice(null);
+    const res = await updateAdminFeedbackSubmission(record.id, {
+      deliveryStatus: nextStatus,
+    });
+    if (res.success && res.data) {
+      setRecords((prev) => prev.map((item) => (item.id === record.id ? res.data! : item)));
+      setActionNotice(`Updated ${record.referenceId} status to ${nextStatus}.`);
+    } else if (res.error) {
+      setError(res.error);
+    }
+    setUpdatingId(null);
+  };
+
+  const openEditModal = (record: WebsiteFeedbackRecord) => {
+    setEditingRecord(record);
+    const validCat = FEEDBACK_CATEGORIES.includes(record.category as FeedbackCategory)
+      ? (record.category as FeedbackCategory)
+      : "Other";
+    setEditCategory(validCat);
+    setEditStatus(record.deliveryStatus);
+    setEditInternalDelivered(record.internalDelivered);
+    setEditAckDelivered(record.acknowledgementDelivered);
+    setEditErrorSummary(record.errorSummary || "");
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRecord) return;
+    setSavingEdit(true);
+    setError(null);
+    setActionNotice(null);
+
+    const res = await updateAdminFeedbackSubmission(editingRecord.id, {
+      category: editCategory,
+      deliveryStatus: editStatus,
+      internalDelivered: editInternalDelivered,
+      acknowledgementDelivered: editAckDelivered,
+      errorSummary: editErrorSummary,
+    });
+
+    if (res.success && res.data) {
+      setRecords((prev) => prev.map((item) => (item.id === editingRecord.id ? res.data! : item)));
+      setActionNotice(`Saved updates for ${editingRecord.referenceId}.`);
+      setEditingRecord(null);
+    } else if (res.error) {
+      setError(res.error);
+    }
+    setSavingEdit(false);
+  };
 
   const handleDelete = async (record: WebsiteFeedbackRecord) => {
     const confirmed = window.confirm(
@@ -252,6 +322,27 @@ export const AdminFeedbackPage: React.FC = () => {
           </select>
         </div>
 
+        {/* Success Notice */}
+        {actionNotice && (
+          <div
+            role="status"
+            className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{actionNotice}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              aria-label="Dismiss notification"
+              className="text-emerald-600 dark:text-emerald-300 hover:opacity-75 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Error Alert */}
         {error && (
           <div
@@ -340,15 +431,34 @@ export const AdminFeedbackPage: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border",
-                              badge.className
-                            )}
-                          >
-                            {badge.icon}
-                            <span>{badge.label}</span>
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border",
+                                badge.className
+                              )}
+                            >
+                              {badge.icon}
+                              <span>{badge.label}</span>
+                            </span>
+                            <select
+                              value={rec.deliveryStatus}
+                              disabled={updatingId === rec.id}
+                              onChange={(e) =>
+                                handleQuickStatusUpdate(
+                                  rec,
+                                  e.target.value as FeedbackDeliveryStatus
+                                )
+                              }
+                              aria-label={`Update delivery status for ${rec.referenceId}`}
+                              className="px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#081c38] border border-slate-200 dark:border-white/10 text-[11px] font-mono text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#e57804] disabled:opacity-50 cursor-pointer"
+                            >
+                              <option value="queued">Queued</option>
+                              <option value="delivered">Delivered</option>
+                              <option value="partial">Partial</option>
+                              <option value="failed">Failed</option>
+                            </select>
+                          </div>
                           {rec.errorSummary && (
                             <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 max-w-xs truncate" title={rec.errorSummary}>
                               {rec.errorSummary}
@@ -387,15 +497,25 @@ export const AdminFeedbackPage: React.FC = () => {
                           {new Date(rec.createdAt).toLocaleString()}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(rec)}
-                            disabled={deletingId === rec.id}
-                            aria-label={`Delete feedback log ${rec.referenceId}`}
-                            className="p-2 min-w-[36px] min-h-[36px] rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(rec)}
+                              aria-label={`Edit feedback log ${rec.referenceId}`}
+                              className="p-2 min-w-[36px] min-h-[36px] rounded-lg text-slate-500 hover:text-[#e57804] hover:bg-[#e57804]/10 transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(rec)}
+                              disabled={deletingId === rec.id}
+                              aria-label={`Delete feedback log ${rec.referenceId}`}
+                              className="p-2 min-w-[36px] min-h-[36px] rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -405,6 +525,144 @@ export const AdminFeedbackPage: React.FC = () => {
             </div>
           )}
         </div>
+        {/* Edit Feedback Record Modal */}
+        {editingRecord && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-feedback-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#081c38] shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/10">
+                <div>
+                  <h2
+                    id="edit-feedback-title"
+                    className="text-base font-bold text-slate-900 dark:text-white"
+                  >
+                    Update Feedback Record
+                  </h2>
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    {editingRecord.referenceId}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingRecord(null)}
+                  aria-label="Close modal"
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="edit-feedback-category"
+                      className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1.5"
+                    >
+                      Category
+                    </label>
+                    <select
+                      id="edit-feedback-category"
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value as FeedbackCategory)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#06152b] border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#e57804]"
+                    >
+                      {FEEDBACK_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="edit-feedback-status"
+                      className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1.5"
+                    >
+                      Delivery Status
+                    </label>
+                    <select
+                      id="edit-feedback-status"
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value as FeedbackDeliveryStatus)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#06152b] border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#e57804]"
+                    >
+                      <option value="queued">Queued</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="partial">Partial</option>
+                      <option value="failed">Failed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#06152b]/60 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={editInternalDelivered}
+                      onChange={(e) => setEditInternalDelivered(e.target.checked)}
+                      className="rounded border-slate-300 text-[#e57804] focus:ring-[#e57804]"
+                    />
+                    <span>Team Email Delivered</span>
+                  </label>
+
+                  <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#06152b]/60 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={editAckDelivered}
+                      onChange={(e) => setEditAckDelivered(e.target.checked)}
+                      className="rounded border-slate-300 text-[#e57804] focus:ring-[#e57804]"
+                    />
+                    <span>Sender Ack Delivered</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-feedback-notes"
+                    className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1.5"
+                  >
+                    Delivery Notes / Error Summary
+                  </label>
+                  <textarea
+                    id="edit-feedback-notes"
+                    rows={3}
+                    maxLength={240}
+                    value={editErrorSummary}
+                    onChange={(e) => setEditErrorSummary(e.target.value)}
+                    placeholder="Optional delivery or triage notes (max 240 chars)..."
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#06152b] border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#e57804]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingRecord(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={savingEdit}
+                    leftIcon={<Save className="w-3.5 h-3.5" />}
+                  >
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -550,13 +550,13 @@ export const HomePage: React.FC = () => {
               </h3>
 
               <p className="text-xs sm:text-sm md:text-base text-slate-300 leading-relaxed max-w-2xl">
-                Hands-on practical training in Digital Literacy, FutureReadyAI, and Web Development using AI for ambitious individuals and forward-thinking corporate teams.
+                Hands-on practical training in Digital Literacy + AI, FutureReadyAI, and Web Development using AI for ambitious individuals and forward-thinking corporate teams.
               </p>
 
               {/* Program Tracks & Highlights */}
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-200">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">
-                  <Laptop className="w-3.5 h-3.5 text-cyan-400" /> Digital Literacy
+                  <Laptop className="w-3.5 h-3.5 text-cyan-400" /> Digital Literacy + AI
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">
                   <Cpu className="w-3.5 h-3.5 text-amber-400" /> FutureReadyAI

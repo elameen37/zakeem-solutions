@@ -40,29 +40,31 @@ export interface AuthoritativeTrainingCourse {
 export const AUTHORITATIVE_TRAINING_COURSES: readonly AuthoritativeTrainingCourse[] = [
   {
     id: "digital-literacy",
-    title: "Digital Literacy",
-    shortTag: "Foundational",
+    title: "Digital Literacy + AI",
+    shortTag: "Foundational + AI",
     badge: "Foundational",
     category: "foundation",
     level: "Beginner",
     iconName: "Laptop",
     summary:
-      "Essential computer fluency, cloud collaboration tools, and cybersecurity hygiene for modern digital workplaces.",
+      "Essential computer fluency, cloud collaboration, cybersecurity hygiene, and everyday AI productivity tools for modern digital workplaces.",
     description:
-      "Designed for individuals, corporate administrative teams, and career starters looking to build solid digital workplace mastery. Learn computer operating systems, enterprise cloud suites, secure internet navigation, and professional communication.",
+      "Designed for individuals, corporate administrative teams, and career starters looking to build solid digital workplace mastery enhanced with practical AI skills. Learn computer operating systems, enterprise cloud suites, secure internet navigation, professional communication, and everyday AI assistants.",
     targetAudience:
-      "Working professionals, career changers, administrative personnel, and students transitioning to digital roles.",
+      "Working professionals, career changers, administrative personnel, and students transitioning to modern AI-enabled digital roles.",
     modules: [
       "Computer Architecture & Operating Systems (Windows / macOS / Linux)",
       "Cloud Productivity Suites (Google Workspace, Microsoft 365, Cloud Drives)",
       "Enterprise Communication & Collaboration (Slack, Teams, Professional Email Etiquette)",
       "Internet Security Hygiene, Phishing Defense & Data Privacy Principles",
       "Spreadsheet Fundamentals, Data Organization & Digital Filing Structures",
+      "Practical AI for Everyday Work: Safe Prompting, Document Drafting & AI Research Assistants",
     ],
     outcomes: [
-      "Confident day-to-day computer operations in corporate environments",
+      "Confident day-to-day computer operations in modern corporate environments",
       "Seamless mastery of cloud document collaboration and file sharing",
-      "Strong foundational defense against phishing and online security risks",
+      "Practical use of AI assistants to draft documents, summarize information, and work faster",
+      "Strong foundational defense against phishing, online security risks, and unsafe AI usage",
       "Eligibility for professional administrative and entry tech positions",
     ],
   },
@@ -271,7 +273,7 @@ export const AUTHORITATIVE_TRAINING_COURSES: readonly AuthoritativeTrainingCours
 ] as const;
 
 export const AUTHORITATIVE_TRAINING_COURSE_TITLES = [
-  "Digital Literacy",
+  "Digital Literacy + AI",
   "FutureReadyAI",
   "Web Development using AI",
   "Web Development Using WordPress and AI",

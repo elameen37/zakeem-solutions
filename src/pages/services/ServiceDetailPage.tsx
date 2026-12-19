@@ -115,7 +115,7 @@ export const ServiceDetailPage: React.FC = () => {
                     Explore Cohort Programs & Admissions
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Browse our live curriculum in Digital Literacy, FutureReadyAI, and Web Development using AI, or submit your direct admission application.
+                    Browse our live curriculum in Digital Literacy + AI, FutureReadyAI, and Web Development using AI, or submit your direct admission application.
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">

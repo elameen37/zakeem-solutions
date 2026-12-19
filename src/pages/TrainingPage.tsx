@@ -397,8 +397,8 @@ export const TrainingPage: React.FC = () => {
   return (
     <>
       <SEO
-        title="Zakeem IT Training — Fully Online Professional Technical Training"
-        description="Enroll in Zakeem IT Training. Fully online, live structured sessions in Digital Literacy, FutureReadyAI, and Web Development using AI with certificate of completion."
+        title="Zakeem IT Training — Online & Onsite Professional Technical Training"
+        description="Enroll in Zakeem IT Training. Live structured sessions (Online & Onsite) in Digital Literacy + AI, FutureReadyAI, Web Development using AI, WordPress & AI, and Data Analysis with certificate of completion."
         canonical="https://www.zakeemsolutions.com/training"
       />
 
@@ -1233,6 +1233,7 @@ export const TrainingPage: React.FC = () => {
           <div className="text-right text-[11px] text-slate-600 space-y-0.5">
             <div className="font-semibold text-slate-800">Admissions Desk</div>
             <div>admissions@zakeemsolutions.com</div>
+            <div>zakeemsolutions@gmail.com</div>
             <div>www.zakeemsolutions.com/training</div>
           </div>
         </div>
@@ -1430,7 +1431,7 @@ export const TrainingPage: React.FC = () => {
 
           <div className="pt-2 text-[10px] text-slate-600 border-t border-slate-200 flex justify-between items-center">
             <span>
-              Submit completed forms to: <strong>admissions@zakeemsolutions.com</strong> or online at <strong>www.zakeemsolutions.com/training</strong>
+              Submit completed forms to: <strong>admissions@zakeemsolutions.com</strong> or <strong>zakeemsolutions@gmail.com</strong>, or online at <strong>www.zakeemsolutions.com/training</strong>
             </span>
             <span>
               Track application status at: <strong>www.zakeemsolutions.com/training/status</strong>

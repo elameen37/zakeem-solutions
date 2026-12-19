@@ -78,7 +78,7 @@ export const STATIC_PAGES: SearchItem[] = [
     title: "IT Training & Certification Programmes",
     category: "Page",
     description:
-      "Live structured technology training (Online & Onsite) in Digital Literacy, FutureReadyAI, Web Development using AI, WordPress & AI, and Data Analysis.",
+      "Live structured technology training (Online & Onsite) in Digital Literacy + AI, FutureReadyAI, Web Development using AI, WordPress & AI, and Data Analysis.",
     href: "/it-training",
     tags: [
       "training",

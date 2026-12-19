@@ -1,0 +1,359 @@
+import React, { useState } from "react";
+import {
+  Boxes,
+  Receipt,
+  Factory,
+  UtensilsCrossed,
+  Shirt,
+  BarChart3,
+  Building2,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight,
+  ShieldCheck,
+} from "lucide-react";
+import { Button } from "./Button";
+import { Badge } from "./Badge";
+import { cn } from "@/lib/utils";
+
+type ModuleKey =
+  | "inventory"
+  | "pos"
+  | "manufacturing"
+  | "restaurant"
+  | "fashion"
+  | "analytics"
+  | "organization"
+  | "zakkyai";
+
+const MODULE_TABS: { id: ModuleKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "inventory", label: "Inventory", icon: Boxes },
+  { id: "pos", label: "Invoicing & POS", icon: Receipt },
+  { id: "manufacturing", label: "Manufacturing", icon: Factory },
+  { id: "restaurant", label: "Restaurants", icon: UtensilsCrossed },
+  { id: "fashion", label: "Fashion", icon: Shirt },
+  { id: "analytics", label: "Reporting", icon: BarChart3 },
+  { id: "organization", label: "Branches & RBAC", icon: Building2 },
+  { id: "zakkyai", label: "ZakkyAI", icon: Sparkles },
+];
+
+const MODULE_CONTENT: Record<
+  ModuleKey,
+  {
+    badge: string;
+    headline: string;
+    tagline: string;
+    description: string;
+    capabilities: string[];
+    summaryLabel: string;
+    summaryItems: { label: string; value: string }[];
+  }
+> = {
+  inventory: {
+    badge: "Core Module",
+    headline: "Multi-Location Inventory & Stock Control",
+    tagline: "Structured SKU catalogs, stock movements, and low-stock reorder alerts",
+    description:
+      "Track products across warehouses, stores, and regional branches with structured SKU management, stock-in/stock-out ledgers, adjustments, and threshold alerts.",
+    capabilities: [
+      "Centralized product catalog with SKU, unit, cost, and selling price fields",
+      "Stock receipts, dispatches, inter-branch transfers, and adjustments",
+      "Configurable low-stock thresholds and replenishment visibility",
+      "Audit-ready movement history attributed by user and branch",
+    ],
+    summaryLabel: "Illustrative Inventory Snapshot",
+    summaryItems: [
+      { label: "Catalog Structure", value: "SKU & Category Taxonomy" },
+      { label: "Stock Tracking", value: "Multi-Location Ledger" },
+      { label: "Alerting", value: "Reorder Level Triggers" },
+    ],
+  },
+  pos: {
+    badge: "Core Module",
+    headline: "Invoicing, Sales & Point of Sale (POS)",
+    tagline: "Fast counter checkout, professional invoices, and receivables tracking",
+    description:
+      "Connect front-counter POS sales and B2B invoicing directly to stock records. Generate NGN-first professional invoices, track paid/partial/unpaid balances, and maintain customer history.",
+    capabilities: [
+      "Streamlined Point of Sale (POS) checkout for retail and counter teams",
+      "Professional numbered invoices with configurable tax and VAT fields",
+      "Payment status tracking across paid, partially paid, unpaid, and overdue",
+      "Customer profiles with linked invoice and payment history",
+    ],
+    summaryLabel: "Illustrative Sales & POS Flow",
+    summaryItems: [
+      { label: "Checkout Modes", value: "Counter POS + B2B Invoice" },
+      { label: "Currency Support", value: "NGN-First (Optional USD)" },
+      { label: "Receivables", value: "Partial & Full Ledger" },
+    ],
+  },
+  manufacturing: {
+    badge: "Industry Module",
+    headline: "Manufacturing & Production Operations",
+    tagline: "Coordinate raw materials, production runs, and finished-goods output",
+    description:
+      "Built for growing production teams moving beyond spreadsheets. Track raw material stock, structure production stages, monitor work-in-progress, and record finished goods back into inventory.",
+    capabilities: [
+      "Raw material and component inventory tracking alongside finished goods",
+      "Bill-of-materials and production batch workflow modeling",
+      "Material consumption and finished-output reconciliation",
+      "Production cost visibility tied to inventory valuation",
+    ],
+    summaryLabel: "Illustrative Production Architecture",
+    summaryItems: [
+      { label: "Inputs", value: "Raw Materials & BOM" },
+      { label: "Workflow", value: "Batch / Run Tracking" },
+      { label: "Output", value: "Finished Goods Stock-In" },
+    ],
+  },
+  restaurant: {
+    badge: "Industry Module",
+    headline: "Restaurant & Food-Service Management",
+    tagline: "Menu control, counter ordering, kitchen flow, and ingredient tracking",
+    description:
+      "Designed for restaurants, cafes, and quick-service food operators. Organize menu items, process orders cleanly, keep ingredient stock visible, and monitor daily shift sales.",
+    capabilities: [
+      "Menu item management with pricing, modifiers, and category grouping",
+      "Fast order capture and receipt generation at the counter or table",
+      "Ingredient and kitchen-supply stock awareness",
+      "Daily shift summaries and top-selling item reporting",
+    ],
+    summaryLabel: "Illustrative Hospitality Flow",
+    summaryItems: [
+      { label: "Service Modes", value: "Dine-In, Takeaway & Counter" },
+      { label: "Catalog", value: "Menu & Ingredient Tracking" },
+      { label: "Visibility", value: "Shift & Daily Sales Totals" },
+    ],
+  },
+  fashion: {
+    badge: "Industry Module",
+    headline: "Fashion, Apparel & Boutique Operations",
+    tagline: "Manage sizes, colors, collections, and boutique sales in one view",
+    description:
+      "Tailored for clothing brands, boutiques, and apparel wholesalers. Track style variants across size and color matrices, manage seasonal collections, and connect showroom POS to backroom stock.",
+    capabilities: [
+      "Variant-ready catalog modeling for size, color, and style attributes",
+      "Collection and seasonal inventory organization across outlets",
+      "Boutique POS checkout linked to real-time item availability",
+      "Clear visibility into fast-moving styles and slow-moving stock",
+    ],
+    summaryLabel: "Illustrative Apparel Matrix",
+    summaryItems: [
+      { label: "Variants", value: "Size, Color & Style" },
+      { label: "Channels", value: "Boutique & Wholesale" },
+      { label: "Stock Control", value: "Per-Variant Balances" },
+    ],
+  },
+  analytics: {
+    badge: "Platform Intelligence",
+    headline: "Business Reporting & Operational Analytics",
+    tagline: "Clear operational visibility across sales, stock, and receivables",
+    description:
+      "Replace manual end-of-week spreadsheet compilation with structured operational views covering sales summaries, inventory valuation, outstanding receivables, and low-stock items.",
+    capabilities: [
+      "Sales performance summaries by period, branch, and product category",
+      "Inventory valuation and stock-aging visibility",
+      "Outstanding receivables and customer balance summaries",
+      "Low-stock and top-selling item operational lists",
+    ],
+    summaryLabel: "Illustrative Executive Views",
+    summaryItems: [
+      { label: "Financial View", value: "Sales & Receivables" },
+      { label: "Stock View", value: "Valuation & Reorder List" },
+      { label: "Scope", value: "Branch & Consolidated" },
+    ],
+  },
+  organization: {
+    badge: "Platform Foundation",
+    headline: "Multi-User, Role-Based Access & Branch Control",
+    tagline: "Structured permissions for owners, managers, cashiers, and storekeepers",
+    description:
+      "Scale from a single store to multiple branches without losing oversight. Organize teams by branch and role so staff only see and perform the actions appropriate to their responsibilities.",
+    capabilities: [
+      "Multi-branch organization structure (head office, warehouses, outlets)",
+      "Role-based access boundaries for owners, managers, and operational staff",
+      "User-attributed operational logs for accountability",
+      "Centralized workspace configuration per business entity",
+    ],
+    summaryLabel: "Illustrative Access Architecture",
+    summaryItems: [
+      { label: "Hierarchy", value: "Organization -> Branches" },
+      { label: "Access Control", value: "Role-Based Permissions" },
+      { label: "Governance", value: "Action Attribution" },
+    ],
+  },
+  zakkyai: {
+    badge: "Assisted Intelligence",
+    headline: "ZakkyAI Business Intelligence & Assistance",
+    tagline: "Guided operational assistance integrated into the Zakeem ecosystem",
+    description:
+      "Built on Zakeem's ZakkyAI architecture to help teams navigate operational questions, interpret business summaries, and adopt structured AI-assisted workflows as capabilities expand.",
+    capabilities: [
+      "Natural-language operational guidance for business teams",
+      "Structured assistance for understanding inventory and sales summaries",
+      "Designed to expand with deeper forecasting and anomaly insights on the roadmap",
+      "Scoped within organization access boundaries",
+    ],
+    summaryLabel: "ZakkyAI Positioning",
+    summaryItems: [
+      { label: "Current Scope", value: "Guided Business Assistance" },
+      { label: "Roadmap", value: "Demand & Reorder Insights" },
+      { label: "Security", value: "Role-Scoped Access" },
+    ],
+  },
+};
+
+export const ZakeemBusinessSuiteHighlight: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<ModuleKey>("inventory");
+  const current = MODULE_CONTENT[activeTab];
+
+  return (
+    <section
+      data-surface="dark"
+      aria-label="Zakeem Business Suite Flagship Platform"
+      className="py-20 lg:py-28 relative overflow-hidden bg-[#040e1d] border-y border-white/10"
+    >
+      {/* Architectural ambient glow */}
+      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[520px] h-[520px] bg-[#e57804]/10 rounded-full blur-[140px] pointer-events-none" />
+
+      <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
+        {/* Section Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-10 lg:mb-14 gap-6">
+          <div className="max-w-3xl">
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+              <Badge variant="neon">Flagship Starter Platform</Badge>
+              <span className="text-xs font-mono text-slate-300">
+                10 Integrated Business Modules
+              </span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+              ZAKEEM <span className="text-[#e57804]">BUSINESS SUITE</span>
+            </h2>
+            <p className="mt-3 text-lg md:text-xl font-semibold text-amber-200/95">
+              One powerful platform to manage, operate, and grow your business.
+            </p>
+            <p className="mt-3 text-sm md:text-base text-slate-300 max-w-2xl leading-relaxed">
+              From inventory and sales to manufacturing, restaurants, and fashion operations, Zakeem Business Suite brings essential business workflows together in one intelligent management platform.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+            <Button
+              variant="primary"
+              size="md"
+              href="/products/business-suite"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              data-analytics-id="business-suite-highlight-explore-cta"
+            >
+              Explore Zakeem Business Suite
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              href="/request-demo?product=business-suite"
+              className="text-white border-white/20 hover:border-[#e57804] hover:bg-white/10"
+              data-analytics-id="business-suite-highlight-demo-cta"
+            >
+              Request a Demo
+            </Button>
+          </div>
+        </div>
+
+        {/* Interactive Module Selector */}
+        <div
+          role="tablist"
+          aria-label="Zakeem Business Suite Modules"
+          className="flex overflow-x-auto gap-2 p-1.5 bg-[#06152b] border border-white/10 rounded-2xl mb-8 no-scrollbar"
+        >
+          {MODULE_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs md:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer shrink-0",
+                  isSelected
+                    ? "bg-[#e57804] text-white shadow-lg shadow-[#e57804]/25 border border-[#e57804]"
+                    : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
+                )}
+              >
+                <Icon className={cn("w-4 h-4", isSelected ? "text-white" : "text-slate-300")} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Module Showcase Canvas */}
+        <div className="rounded-2xl md:rounded-3xl border border-white/15 bg-gradient-to-b from-[#091f3d] to-[#040e1d] p-5 sm:p-8 md:p-10 shadow-2xl relative overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Content */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e57804]/15 border border-[#e57804]/30 text-amber-300 text-xs font-mono">
+                <span>{current.badge}</span>
+              </div>
+
+              <div>
+                <h3 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                  {current.headline}
+                </h3>
+                <p className="text-sm text-amber-200/90 mt-1.5 font-medium">
+                  {current.tagline}
+                </p>
+              </div>
+
+              <p className="text-sm md:text-base text-slate-300 leading-relaxed">
+                {current.description}
+              </p>
+
+              <ul className="space-y-2.5 pt-1">
+                {current.capabilities.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-[#e57804] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Right Architectural Summary Panel */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl bg-[#06152b]/90 border border-white/10 p-5 sm:p-6 space-y-4 shadow-inner">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
+                    {current.summaryLabel}
+                  </span>
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                </div>
+
+                <div className="space-y-3">
+                  {current.summaryItems.map((row) => (
+                    <div
+                      key={row.label}
+                      className="p-3.5 rounded-xl bg-[#081c38] border border-white/10 flex items-center justify-between gap-3"
+                    >
+                      <span className="text-xs font-mono text-slate-400">{row.label}</span>
+                      <span className="text-xs font-semibold text-white text-right">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                  <span>Zakeem Business Suite</span>
+                  <span className="text-emerald-400">Multi-Industry Architecture</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

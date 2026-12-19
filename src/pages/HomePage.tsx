@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { 
   ArrowRight, ShieldCheck, Cpu, Code2, Bot, Layers, 
-  CheckCircle2, Building2, BarChart2, Globe, Server, Terminal, Lock, GraduationCap,
+  CheckCircle2, Boxes, Building2, BarChart2, Globe, Server, Terminal, Lock, GraduationCap,
   Laptop, Award
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
@@ -13,7 +13,7 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { SolutionCard } from "@/components/ui/SolutionCard";
 import { ServiceCard } from "@/components/ui/ServiceCard";
-import { ZakeemRealtyERPHighlight } from "@/components/ui/ZakeemRealtyERPHighlight";
+import { ZakeemBusinessSuiteHighlight } from "@/components/ui/ZakeemBusinessSuiteHighlight";
 import { TheZakeemStandard } from "@/components/ui/TheZakeemStandard";
 import { HomeValueSummary } from "@/components/ui/HomeValueSummary";
 import { CTASection } from "@/components/ui/CTASection";
@@ -25,7 +25,7 @@ import { SOLUTIONS } from "@/data/solutions";
 import { SERVICES } from "@/data/services";
 
 const HOMEPAGE_PRODUCTS = ZAKEEM_APPLICATIONS.filter(
-  (app) => app.id === "zakeem-realty-erp" || app.id === "zakeem-cortex-ai"
+  (app) => app.id === "zakeem-business-suite" || app.id === "zakeem-realty-erp"
 );
 
 const HOMEPAGE_SOLUTIONS = [
@@ -77,7 +77,7 @@ export const HomePage: React.FC = () => {
     <>
       <SEO
         title="Zakeem Solutions — Technology • Intelligence • Delivery"
-        description="Premium African technology and digital transformation company delivering enterprise software engineering, AI-powered automation, Zakeem Realty ERP, and mission-critical cloud infrastructure."
+        description="Premium African technology and digital transformation company delivering Zakeem Business Suite, enterprise software engineering, AI-powered automation, Zakeem Realty ERP, and mission-critical cloud infrastructure."
         canonical="https://www.zakeemsolutions.com"
       />
 
@@ -169,18 +169,18 @@ export const HomePage: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/products/zakeem-realty-erp"
+                  to="/products/business-suite"
                   className="p-3 rounded-2xl bg-[#081c38]/90 border border-white/10 hover:border-[#e57804]/50 active:scale-[0.98] transition-all flex items-center gap-2.5 backdrop-blur-md"
                 >
                   <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
-                    <Building2 className="w-4 h-4" />
+                    <Boxes className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <span className="text-[9px] font-mono text-amber-300 uppercase font-bold tracking-wider block">
                       Flagship
                     </span>
                     <span className="text-xs font-bold text-white block truncate">
-                      Realty ERP
+                      Business Suite
                     </span>
                   </div>
                 </Link>
@@ -388,21 +388,21 @@ export const HomePage: React.FC = () => {
                 Proprietary Product Platforms
               </h3>
               <p className="text-sm md:text-base text-slate-200 leading-relaxed mb-6">
-                Deep vertical platforms engineered to solve stubborn structural inefficiencies in African and emerging-market industries. Led by our flagship Zakeem Realty ERP.
+                Integrated enterprise platforms engineered to power African and emerging-market businesses. Led by our flagship Zakeem Business Suite.
               </p>
 
               <div className="space-y-3 mb-8">
                 <div className="flex items-center gap-3 text-xs md:text-sm text-slate-200">
                   <CheckCircle2 className="w-4 h-4 text-[#e57804]" />
-                  <span>Zakeem Realty ERP — Complete Real Estate Operating System</span>
+                  <span>Zakeem Business Suite — All-in-One Business Management Platform</span>
+                </div>
+                <div className="flex items-center gap-3 text-xs md:text-sm text-slate-200">
+                  <CheckCircle2 className="w-4 h-4 text-[#e57804]" />
+                  <span>Zakeem Realty ERP — Real Estate & Property Operations</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs md:text-sm text-slate-200">
                   <CheckCircle2 className="w-4 h-4 text-[#e57804]" />
                   <span>Zakeem Cortex AI — Document Intelligence & Cognition</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs md:text-sm text-slate-200">
-                  <CheckCircle2 className="w-4 h-4 text-[#e57804]" />
-                  <span>Zakeem Flow — B2B Procurement & Supplier Reconciliation</span>
                 </div>
               </div>
 
@@ -421,8 +421,8 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. FLAGSHIP PRODUCT EXPERIENCE: ZAKEEM REALTY ERP */}
-      <ZakeemRealtyERPHighlight />
+      {/* 4. FLAGSHIP PRODUCT EXPERIENCE: ZAKEEM BUSINESS SUITE */}
+      <ZakeemBusinessSuiteHighlight />
 
       {/* 5. PRODUCT ECOSYSTEM GRID */}
       <section className="py-20 lg:py-28 relative">

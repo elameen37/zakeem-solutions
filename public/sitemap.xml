@@ -6,8 +6,13 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://www.zakeemsolutions.com/products/zakeem-realty-erp</loc>
+    <loc>https://www.zakeemsolutions.com/products/business-suite</loc>
     <priority>0.95</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://www.zakeemsolutions.com/products/zakeem-realty-erp</loc>
+    <priority>0.90</priority>
     <changefreq>weekly</changefreq>
   </url>
   <url>

@@ -58,7 +58,7 @@ export const NotFoundPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Explore Zakeem Realty ERP and commercial apps.
+                  Explore Zakeem Business Suite, Realty ERP, and commercial apps.
                 </p>
               </Link>
 

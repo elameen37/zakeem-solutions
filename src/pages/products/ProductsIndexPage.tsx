@@ -115,6 +115,9 @@ export const ProductsIndexPage: React.FC = () => {
     }
   }, [slug, location.hash, filteredProducts, currentPage, setSearchParams]);
 
+  if (slug === "business-suite" || slug === "inventory-invoice") {
+    return <Navigate to="/products/business-suite" replace />;
+  }
   if (slug === "zakeem-realty-erp") {
     return <Navigate to="/products/zakeem-realty-erp" replace />;
   }
@@ -143,7 +146,7 @@ export const ProductsIndexPage: React.FC = () => {
     <>
       <SEO
         title="Product Ecosystem — Zakeem Solutions"
-        description="Explore the Zakeem suite of digital products and enterprise platforms, including Zakeem Realty ERP, Events Booking, Forecourt, Performance, Smart Attendance, and Cortex AI."
+        description="Explore the Zakeem suite of digital products and enterprise platforms, led by Zakeem Business Suite alongside Zakeem Realty ERP, Events Booking, Forecourt, Smart Attendance, and Cortex AI."
         canonical="https://www.zakeemsolutions.com/products"
       />
 

@@ -40,8 +40,8 @@ export function normalizeCommercialParams(searchParams: URLSearchParams): Normal
     else if (p.includes("legal")) product = "e-legal";
     else if (p.includes("flow")) product = "flow-procure";
     else if (p.includes("vault")) product = "vault-pay";
+    else if (p.includes("business-suite") || p.includes("business suite") || p.includes("inventory") || p.includes("invoice")) product = "zakeem-business-suite";
     else if (p.includes("realty")) product = "zakeem-realty-erp";
-    else if (p.includes("inventory") || p.includes("invoice")) product = "inventory-invoice";
     else product = p;
   }
 
@@ -148,8 +148,8 @@ export function getCommercialContextSummary(params: NormalizedCommercialParams):
     else if (params.product === "e-legal") parts.push("e-Legal & Justice Platform");
     else if (params.product === "flow-procure") parts.push("Zakeem Flow (Procurement Hub Briefing)");
     else if (params.product === "vault-pay") parts.push("Zakeem Vault (Settlement & Treasury Briefing)");
-    else if (params.product === "zakeem-realty-erp") parts.push("Zakeem Realty ERP Flagship");
-    else if (params.product === "inventory-invoice" || params.product === "zakeem-inventory-invoice") parts.push("Zakeem Inventory and Invoice");
+    else if (params.product === "zakeem-business-suite" || params.product === "business-suite" || params.product === "inventory-invoice" || params.product === "zakeem-inventory-invoice") parts.push("Zakeem Business Suite (Flagship Platform)");
+    else if (params.product === "zakeem-realty-erp") parts.push("Zakeem Realty ERP");
     else parts.push(`Product: ${params.product}`);
   } else if (params.solution) {
     if (params.solution.includes("legal")) parts.push("e-Legal & Justice Platform");

@@ -71,18 +71,18 @@ export const MAIN_NAVIGATION: NavItem[] = [
     description: "Proprietary enterprise platforms and SaaS tools built by Zakeem.",
     children: [
       {
+        label: "Zakeem Business Suite",
+        href: "/products/business-suite",
+        description: "All-in-one business platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, and ZakkyAI.",
+        icon: "Boxes",
+        badge: "Flagship"
+      },
+      {
         label: "Zakeem Realty ERP",
         href: "/products/zakeem-realty-erp",
         description: "End-to-end real estate sales, land allocation, CRM, and accounting.",
         icon: "Building2",
         badge: "v2.4 Live"
-      },
-      {
-        label: "Zakeem Inventory and Invoice",
-        href: "/products/inventory-invoice",
-        description: "Comprehensive inventory control, product catalog, multi-location stock, and professional invoicing.",
-        icon: "Boxes",
-        badge: "New"
       },
       {
         label: "Zakeem Forecourt",
@@ -200,8 +200,8 @@ export const MAIN_NAVIGATION: NavItem[] = [
 
 export const FOOTER_NAVIGATION = {
   products: [
+    { label: "Zakeem Business Suite", href: "/products/business-suite" },
     { label: "Zakeem Realty ERP", href: "/products/zakeem-realty-erp" },
-    { label: "Zakeem Inventory and Invoice", href: "/products/inventory-invoice" },
     { label: "Zakeem Forecourt", href: "/products/forecourt" },
     { label: "Zakeem Smart Attendance", href: "/products/smart-attendance" },
     { label: "Zakeem Events Booking", href: "/products/events-booking" },

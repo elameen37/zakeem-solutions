@@ -42,7 +42,60 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
   // AVAILABLE PRODUCTS
   // ============================================================================
 
-  // 1. Zakeem Realty ERP (Available)
+  // 1. Zakeem Business Suite (Primary Flagship Starter Application)
+  {
+    id: "zakeem-business-suite",
+    name: "Zakeem Business Suite",
+    slug: "business-suite",
+    tagline: "One powerful platform to manage, operate, and grow your business",
+    description:
+      "A unified business management platform bringing together inventory management, invoicing and sales, point of sale (POS), manufacturing, restaurant operations, fashion business workflows, reporting, multi-branch access control, and ZakkyAI assistance.",
+    shortDescription:
+      "All-in-one business operations platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, analytics, and multi-branch teams.",
+    longDescription:
+      "Zakeem Business Suite is the primary flagship starter application in the Zakeem Solutions product portfolio. Engineered for Nigerian and pan-African enterprises, it connects inventory control, invoicing and POS, production workflows, restaurant and fashion operations, multi-branch organization management, role-based access, and ZakkyAI business assistance in one cohesive platform.",
+    primaryValueProp:
+      "Unify inventory, sales, POS, manufacturing, hospitality, fashion, and multi-branch reporting in one intelligent platform.",
+    targetAudience:
+      "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and apparel brands, and multi-branch SMEs.",
+    capabilities: [
+      "Inventory Management & Multi-Location Stock Control",
+      "Invoicing, Sales & Point of Sale (POS) Workflows",
+      "Manufacturing Management & Production Tracking",
+      "Restaurant Management & Order Operations",
+      "Fashion Business Management (Sizes, Variants & Collections)",
+      "Business Reporting, Valuation & Operational Analytics",
+      "Multi-User, Role-Based Access & Branch Management",
+      "ZakkyAI Business Intelligence & Assisted Workflows",
+    ],
+    category: "Enterprise ERP",
+    status: "Available",
+    statusDetail: "Flagship Business Platform",
+    featured: true,
+    version: "1.0 Enterprise",
+    iconName: "Boxes",
+    route: "/products/business-suite",
+    internalPath: "/products/business-suite",
+    ctaText: "Explore Zakeem Business Suite",
+    ctaDestination: "/products/business-suite",
+    stats: [
+      { label: "Core Modules", value: "10" },
+      { label: "Operations", value: "Multi-Branch" },
+      { label: "Currency", value: "NGN / USD" },
+    ],
+    highlights: [
+      "Inventory Control, Invoicing & Point of Sale (POS)",
+      "Dedicated Modules for Manufacturing, Restaurants & Fashion",
+      "Multi-Branch Organization & Role-Based Access Control",
+      "Operational Reporting, Receivables & Analytics",
+      "Integrated ZakkyAI Business Assistance Architecture",
+    ],
+    seoTitle: "Zakeem Business Suite | All-in-One Business Management Platform",
+    seoDescription:
+      "One powerful platform to manage inventory, invoicing, POS, manufacturing, restaurants, fashion operations, reporting, multi-branch teams, and ZakkyAI assistance.",
+  },
+
+  // 2. Zakeem Realty ERP (Available)
   {
     id: "zakeem-realty-erp",
     name: "Zakeem Realty ERP",
@@ -53,7 +106,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     shortDescription:
       "A unified multi-tenant ERP platform engineered specifically for modern real-estate developers, property managers, and land aggregators.",
     longDescription:
-      "Zakeem Realty ERP (v2.4 Enterprise) is our flagship multi-tenant platform built for institutional real estate developers, property managers, and land aggregators across Africa. It consolidates sales, dynamic land parcel allocation, tenant lease accounting, construction procurement, and audited financial ledgers into an audit-proof system.",
+      "Zakeem Realty ERP (v2.4 Enterprise) is our specialized multi-tenant real estate platform built for institutional developers, property managers, and land aggregators across Africa. It consolidates sales, dynamic land parcel allocation, tenant lease accounting, construction procurement, and audited financial ledgers into an audit-proof system.",
     primaryValueProp: "Consolidate sales, construction procurement, accounting, and land registry into one audit-proof system.",
     targetAudience: "Institutional real estate developers, property management firms, land aggregators, and commercial REITs.",
     capabilities: [
@@ -67,12 +120,12 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     category: "Enterprise ERP",
     status: "Available",
     statusDetail: "v2.4 Enterprise in Production",
-    featured: true,
+    featured: false,
     version: "2.4 Enterprise",
     iconName: "Building2",
     route: "/products/zakeem-realty-erp",
     internalPath: "/products/zakeem-realty-erp",
-    ctaText: "Explore Flagship Platform",
+    ctaText: "Explore Realty ERP",
     ctaDestination: "/products/zakeem-realty-erp",
     externalUrl: "https://realty.zakeemsolutions.com",
     stats: [
@@ -88,57 +141,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
       "Vendor Procurement & Construction Milestone Tracking",
     ],
     seoTitle: "Zakeem Realty ERP — Real Estate & Property Management Platform",
-    seoDescription: "Flagship multi-tenant ERP for African real estate developers, property managers, land registries, and lease accounting.",
-  },
-
-  // 2. Zakeem Inventory and Invoice (Available)
-  {
-    id: "zakeem-inventory-invoice",
-    name: "Zakeem Inventory and Invoice",
-    slug: "inventory-invoice",
-    tagline: "Comprehensive Inventory Control, Multi-Location Stock & Professional Invoicing",
-    description:
-      "A unified enterprise operations platform engineered for modern businesses to manage stock visibility, organize product catalogs, model multi-location branches, issue professional tax-ready invoices, and track customer receivables.",
-    shortDescription:
-      "Enterprise inventory management, multi-location stock control, item cataloging, and professional invoicing for modern businesses.",
-    longDescription:
-      "Zakeem Inventory and Invoice is an enterprise operational platform designed for Nigerian and pan-African SMEs, retailers, wholesalers, and distributors. It is built to connect stockrooms, retail counters, and management offices by modeling stock balances across warehouses, generating professional invoices in Nigerian Naira (NGN), supporting configurable tax and VAT fields, and maintaining audit-ready receivables workflows.",
-    primaryValueProp: "Know your stock, invoice faster, track receivables, and operate multi-branch businesses with complete confidence.",
-    targetAudience: "SMEs, retail stores, wholesalers, distributors, service agencies, procurement teams, and multi-branch commercial enterprises.",
-    capabilities: [
-      "Product & Item Catalog with SKU & Dual Pricing",
-      "Inventory Control & Low-Stock Alerts",
-      "Multi-Location & Multi-Branch Stock Tracking",
-      "Professional Invoicing & Configurable Tax Fields",
-      "Customer Receivables & Payment Ledger",
-      "Supplier Procurement & Replenishment Workflows",
-      "Valuation Modeling & Sales Reporting",
-      "Audit-Ready Commercial Shrinkage Tracking",
-    ],
-    category: "Enterprise ERP",
-    status: "Available",
-    statusDetail: "v1.0 Enterprise Commercial Release",
-    featured: true,
-    version: "1.0 Enterprise",
-    iconName: "Boxes",
-    route: "/products/inventory-invoice",
-    internalPath: "/products/inventory-invoice",
-    ctaText: "Request a Demo",
-    ctaDestination: "/request-demo?product=inventory-invoice",
-    stats: [
-      { label: "Stock Tracking", value: "Multi-SKU" },
-      { label: "Invoicing Engine", value: "Streamlined" },
-      { label: "Branch Operations", value: "Multi-Node" },
-    ],
-    highlights: [
-      "Multi-Location Inventory & Warehouse Workflows",
-      "Professional Invoicing with Configurable Tax & VAT Fields",
-      "Low-Stock Reorder Alerts & SKU Tracking Workflows",
-      "Customer Receivables Tracking & Follow-up Workflows",
-      "Designed for Modern Nigerian Businesses (NGN-First)",
-    ],
-    seoTitle: "Zakeem Inventory and Invoice | Inventory, Stock & Invoicing Software",
-    seoDescription: "Zakeem Inventory and Invoice helps businesses manage products, stock, customers, invoices, payments and reporting from one modern platform.",
+    seoDescription: "Enterprise multi-tenant ERP for African real estate developers, property managers, land registries, and lease accounting.",
   },
 
   // 3. Zakeem Events Booking (Available)

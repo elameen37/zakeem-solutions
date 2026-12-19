@@ -57,9 +57,9 @@ export const RequestDemoPage: React.FC = () => {
 
   const getInitialInterest = () => {
     if (commercialParams.product) return commercialParams.product;
-    if (commercialParams.suite) return "zakeem-realty-erp";
+    if (commercialParams.suite) return "zakeem-business-suite";
     if (commercialParams.tier) return "zakeem-realty-erp";
-    return "zakeem-realty-erp";
+    return "zakeem-business-suite";
   };
 
   const getInitialDeployment = (): "cloud" | "private-vpc" | "on-premise" => {
@@ -457,9 +457,11 @@ export const RequestDemoPage: React.FC = () => {
 
   const getInterestLabel = (val: string) => {
     switch (val) {
+      case "zakeem-business-suite": return "Zakeem Business Suite (Flagship)";
+      case "business-suite": return "Zakeem Business Suite (Flagship)";
+      case "inventory-invoice": return "Zakeem Business Suite (Flagship)";
+      case "zakeem-inventory-invoice": return "Zakeem Business Suite (Flagship)";
       case "zakeem-realty-erp": return "Zakeem Realty ERP (Available v2.4)";
-      case "inventory-invoice": return "Zakeem Inventory and Invoice (Available)";
-      case "zakeem-inventory-invoice": return "Zakeem Inventory and Invoice (Available)";
       case "events-booking": return "Zakeem Events Booking (Available)";
       case "forecourt": return "Zakeem Forecourt (Available)";
       case "smart-attendance": return "Zakeem Smart Attendance (Available)";
@@ -497,7 +499,7 @@ export const RequestDemoPage: React.FC = () => {
     <>
       <SEO
         title="Schedule a Confidential Technical Walkthrough — Zakeem Solutions"
-        description="Book a dedicated executive walkthrough of Zakeem Realty ERP or our enterprise software platforms with a Lead Solutions Architect."
+        description="Book a dedicated executive walkthrough of Zakeem Business Suite, Zakeem Realty ERP, or our enterprise software platforms with a Lead Solutions Architect."
         canonical="https://www.zakeemsolutions.com/request-demo"
       />
 
@@ -525,7 +527,7 @@ export const RequestDemoPage: React.FC = () => {
                 </div>
                 <div className="flex items-start gap-3 text-xs md:text-sm text-slate-600 dark:text-slate-300">
                   <CheckCircle2 className="w-5 h-5 text-[#e57804] shrink-0 mt-0.5" />
-                  <span>Live demonstration of Zakeem Realty ERP or AI models</span>
+                  <span>Live demonstration of Zakeem Business Suite, Realty ERP, or AI models</span>
                 </div>
                 <div className="flex items-start gap-3 text-xs md:text-sm text-slate-600 dark:text-slate-300">
                   <CheckCircle2 className="w-5 h-5 text-[#e57804] shrink-0 mt-0.5" />
@@ -854,8 +856,8 @@ export const RequestDemoPage: React.FC = () => {
                         onChange={(e) => setInterest(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#06152b] border border-white/10 text-sm text-white focus:outline-none focus:border-[#e57804]"
                       >
+                        <option value="zakeem-business-suite">Zakeem Business Suite (Flagship)</option>
                         <option value="zakeem-realty-erp">Zakeem Realty ERP (Available v2.4)</option>
-                        <option value="inventory-invoice">Zakeem Inventory and Invoice (Available)</option>
                         <option value="events-booking">Zakeem Events Booking (Available)</option>
                         <option value="forecourt">Zakeem Forecourt (Available)</option>
                         <option value="smart-attendance">Zakeem Smart Attendance (Available)</option>

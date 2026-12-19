@@ -59,9 +59,34 @@ export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const dropdownCloseTimerRef = useRef<number | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
+
+  const clearDropdownCloseTimer = () => {
+    if (dropdownCloseTimerRef.current !== null) {
+      window.clearTimeout(dropdownCloseTimerRef.current);
+      dropdownCloseTimerRef.current = null;
+    }
+  };
+
+  const openDropdown = (label: string) => {
+    clearDropdownCloseTimer();
+    setActiveDropdown(label);
+  };
+
+  const scheduleCloseDropdown = () => {
+    clearDropdownCloseTimer();
+    dropdownCloseTimerRef.current = window.setTimeout(() => {
+      setActiveDropdown(null);
+      dropdownCloseTimerRef.current = null;
+    }, 140);
+  };
+
+  useEffect(() => {
+    return () => clearDropdownCloseTimer();
+  }, []);
 
   // Expandable search state on desktop navbar
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -281,6 +306,10 @@ export const Navbar: React.FC = () => {
                   <Link
                     key={item.label}
                     to={item.href}
+                    onMouseEnter={() => {
+                      clearDropdownCloseTimer();
+                      setActiveDropdown(null);
+                    }}
                     className={cn(
                       "px-3.5 py-2 text-sm font-medium rounded-lg transition-colors",
                       isDark
@@ -294,12 +323,33 @@ export const Navbar: React.FC = () => {
               }
 
               return (
-                <div key={item.label} className="relative">
+                <div
+                  key={item.label}
+                  className="relative"
+                  onMouseEnter={() => openDropdown(item.label)}
+                  onMouseLeave={scheduleCloseDropdown}
+                  onFocus={() => openDropdown(item.label)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                      clearDropdownCloseTimer();
+                      setActiveDropdown(null);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      clearDropdownCloseTimer();
+                      setActiveDropdown(null);
+                    }
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => setActiveDropdown(isActive ? null : item.label)}
+                    onClick={() => {
+                      clearDropdownCloseTimer();
+                      setActiveDropdown(isActive ? null : item.label);
+                    }}
                     className={cn(
-                      "flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg transition-all",
+                      "flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg transition-all cursor-pointer",
                       isActive
                         ? isDark
                           ? "text-white bg-white/10"
@@ -309,6 +359,7 @@ export const Navbar: React.FC = () => {
                         : "text-slate-700 hover:text-slate-950 hover:bg-slate-100"
                     )}
                     aria-expanded={isActive}
+                    aria-haspopup="true"
                   >
                     <span>{item.label}</span>
                     <ChevronDown
@@ -323,7 +374,7 @@ export const Navbar: React.FC = () => {
                   {isActive && (
                     <div
                       className={cn(
-                        "absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[560px] p-4 rounded-2xl backdrop-blur-2xl backdrop-saturate-150 border animate-in fade-in slide-in-from-top-2 duration-200 z-50",
+                        "absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[560px] p-4 rounded-2xl backdrop-blur-2xl backdrop-saturate-150 border animate-in fade-in slide-in-from-top-2 duration-200 z-50 before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3",
                         isDark
                           ? "bg-[#081b37]/90 border-white/20 shadow-2xl shadow-black/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)]"
                           : "bg-white/95 border-slate-200 shadow-2xl shadow-slate-300/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] text-slate-900"

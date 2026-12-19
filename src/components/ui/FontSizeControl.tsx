@@ -90,7 +90,7 @@ export const FontSizeControl: React.FC = () => {
         }
       }}
       className={cn(
-        "fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 select-none print:hidden transition-all duration-300 ease-out",
+        "fixed right-2 sm:right-3 top-24 sm:top-28 z-30 select-none print:hidden transition-all duration-300 ease-out",
         "motion-reduce:transition-none",
         "focus-within:translate-x-0 focus-within:opacity-100 focus-within:pointer-events-auto",
         isIdle

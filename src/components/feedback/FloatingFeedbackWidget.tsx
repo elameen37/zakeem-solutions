@@ -135,7 +135,7 @@ export const FloatingFeedbackWidget: React.FC = () => {
           aria-label="Open Website Feedback Form"
           data-testid="floating-feedback-trigger"
           className={cn(
-            "fixed right-0 top-[44%] -translate-y-1/2 z-30",
+            "fixed right-0 bottom-40 sm:bottom-32 z-30",
             "flex flex-col items-center justify-center gap-1.5 px-2 py-3 min-w-[44px] min-h-[44px]",
             "rounded-l-2xl border border-r-0 shadow-xl backdrop-blur-xl transition-all duration-200 cursor-pointer",
             "bg-white/95 hover:bg-slate-50 text-slate-900 border-slate-300 hover:border-[#e57804]",

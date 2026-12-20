@@ -112,6 +112,210 @@ export interface PricingFAQ {
   category: "Procurement" | "Licensing & IP" | "Security & Hosting" | "Billing";
 }
 
+export interface BusinessSuitePlan {
+  id: string;
+  code: "starter" | "growth" | "enterprise";
+  name: string;
+  badge?: string;
+  featured?: boolean;
+  description: string;
+  monthlyPrice: number; // Exact NGN / month
+  annualPrice: number; // Exact NGN / year
+  limits: {
+    maxUsers: string;
+    maxWarehouses: string;
+    maxProducts: string;
+    monthlyInvoices: string;
+  };
+  entitlements: {
+    title: string;
+    detail: string;
+    included: boolean;
+  }[];
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+export const BUSINESS_SUITE_PRICING_PLANS: BusinessSuitePlan[] = [
+  {
+    id: "bs-starter",
+    code: "starter",
+    name: "Starter",
+    description: "Essential inventory, commercial invoicing, and retail POS for growing teams.",
+    monthlyPrice: 7500,
+    annualPrice: 90000,
+    limits: {
+      maxUsers: "5 users",
+      maxWarehouses: "1 warehouse",
+      maxProducts: "500 SKUs",
+      monthlyInvoices: "300 invoices / mo",
+    },
+    entitlements: [
+      {
+        title: "Retail POS & Cash Registers",
+        detail: "Point-of-sale checkout, shift management, and retail receipts.",
+        included: true,
+      },
+      {
+        title: "Custom Document Templates",
+        detail: "Branded invoice and receipt layouts in Settings Centre.",
+        included: true,
+      },
+      {
+        title: "Multi-Warehouse & Transfers",
+        detail: "Branch warehouse network and inter-warehouse stock transfers.",
+        included: false,
+      },
+      {
+        title: "FEFO Batch & Expiry Control",
+        detail: "Lot tracking, expiry alerts, and FEFO stock dispatch.",
+        included: false,
+      },
+      {
+        title: "ZakkyAI Assistant",
+        detail: "Read-only natural language inventory and commercial analytics.",
+        included: false,
+      },
+      {
+        title: "Advanced Analytics & Exports",
+        detail: "Executive reporting suites and CSV management exports.",
+        included: false,
+      },
+      {
+        title: "Enterprise API Access",
+        detail: "Programmatic integration access and external webhooks.",
+        included: false,
+      },
+      {
+        title: "Manufacturing & Production",
+        detail: "BOM versioning, work centres, production orders, QC, scrap, costing, and batch genealogy.",
+        included: false,
+      },
+    ],
+    ctaLabel: "Get Started with Starter",
+    ctaHref: "/request-demo?product=business-suite&tier=starter",
+  },
+  {
+    id: "bs-growth",
+    code: "growth",
+    name: "Growth",
+    badge: "Most Popular",
+    featured: true,
+    description: "Multi-warehouse operations, FEFO batch governance, and advanced analytics.",
+    monthlyPrice: 9500,
+    annualPrice: 114000,
+    limits: {
+      maxUsers: "25 users",
+      maxWarehouses: "5 warehouses",
+      maxProducts: "5,000 SKUs",
+      monthlyInvoices: "2,500 invoices / mo",
+    },
+    entitlements: [
+      {
+        title: "Retail POS & Cash Registers",
+        detail: "Point-of-sale checkout, shift management, and retail receipts.",
+        included: true,
+      },
+      {
+        title: "Multi-Warehouse & Transfers",
+        detail: "Branch warehouse network and inter-warehouse stock transfers.",
+        included: true,
+      },
+      {
+        title: "FEFO Batch & Expiry Control",
+        detail: "Lot tracking, expiry alerts, and FEFO stock dispatch.",
+        included: true,
+      },
+      {
+        title: "ZakkyAI Assistant",
+        detail: "Read-only natural language inventory and commercial analytics.",
+        included: true,
+      },
+      {
+        title: "Custom Document Templates",
+        detail: "Branded invoice and receipt layouts in Settings Centre.",
+        included: true,
+      },
+      {
+        title: "Advanced Analytics & Exports",
+        detail: "Executive reporting suites and CSV management exports.",
+        included: true,
+      },
+      {
+        title: "Enterprise API Access",
+        detail: "Programmatic integration access and external webhooks.",
+        included: false,
+      },
+      {
+        title: "Manufacturing & Production",
+        detail: "BOM versioning, work centres, production orders, QC, scrap, costing, and batch genealogy.",
+        included: false,
+      },
+    ],
+    ctaLabel: "Choose Growth Plan",
+    ctaHref: "/request-demo?product=business-suite&tier=growth",
+  },
+  {
+    id: "bs-enterprise",
+    code: "enterprise",
+    name: "Enterprise",
+    badge: "Full Suite",
+    description: "Unlimited-scale distribution networks, full AI intelligence, custom templates, and priority governance.",
+    monthlyPrice: 11000,
+    annualPrice: 132000,
+    limits: {
+      maxUsers: "250 users",
+      maxWarehouses: "50 warehouses",
+      maxProducts: "100,000 SKUs",
+      monthlyInvoices: "50,000 invoices / mo",
+    },
+    entitlements: [
+      {
+        title: "Retail POS & Cash Registers",
+        detail: "Point-of-sale checkout, shift management, and retail receipts.",
+        included: true,
+      },
+      {
+        title: "Multi-Warehouse & Transfers",
+        detail: "Branch warehouse network and inter-warehouse stock transfers.",
+        included: true,
+      },
+      {
+        title: "FEFO Batch & Expiry Control",
+        detail: "Lot tracking, expiry alerts, and FEFO stock dispatch.",
+        included: true,
+      },
+      {
+        title: "ZakkyAI Assistant",
+        detail: "Read-only natural language inventory and commercial analytics.",
+        included: true,
+      },
+      {
+        title: "Custom Document Templates",
+        detail: "Branded invoice and receipt layouts in Settings Centre.",
+        included: true,
+      },
+      {
+        title: "Advanced Analytics & Exports",
+        detail: "Executive reporting suites and CSV management exports.",
+        included: true,
+      },
+      {
+        title: "Enterprise API Access",
+        detail: "Programmatic integration access and external webhooks.",
+        included: true,
+      },
+      {
+        title: "Manufacturing & Production",
+        detail: "BOM versioning, work centres, production orders, QC, scrap, costing, and batch genealogy.",
+        included: true,
+      },
+    ],
+    ctaLabel: "Choose Enterprise Plan",
+    ctaHref: "/request-demo?product=business-suite&tier=enterprise",
+  },
+];
+
 export const PRODUCT_PRICING_TIERS: ProductPricingTier[] = [
   {
     id: "tier-starter",
@@ -425,11 +629,39 @@ export interface StandaloneProductItem {
 
 export const STANDALONE_PRODUCTS: StandaloneProductItem[] = [
   {
+    id: "zakeem-business-suite",
+    name: "Zakeem Business Suite",
+    category: "operations",
+    categoryLabel: "Flagship Business Operations",
+    tagline: "All-in-One Inventory, Invoicing, POS, Manufacturing, Restaurant & Fashion Platform",
+    valueProposition: "Run inventory, POS, invoicing, multi-warehouse stock, manufacturing, and ZakkyAI analytics from one unified platform.",
+    lifecycleStatus: "Available",
+    lifecycleBadge: "Flagship Starter Platform",
+    version: "1.0 Enterprise",
+    hasPublicPricing: true,
+    baseMonthlyPrice: 7500,
+    startingPriceDisplay: "From ₦7,500 / mo",
+    billingFrequencyLabel: "Monthly or Annual billing in NGN",
+    targetScale: "5 to 250 users • 1 to 50 warehouses • Up to 100,000 SKUs",
+    deliverables: [
+      "Retail POS, Cash Registers & Branded Document Templates",
+      "Multi-Warehouse Transfers & FEFO Batch / Expiry Control",
+      "ZakkyAI Assistant & Advanced Analytics / CSV Exports",
+      "Enterprise API Access & Webhooks (Enterprise tier)",
+      "Manufacturing & Production (BOM, Work Centres, QC & Costing)"
+    ],
+    sla: "99.9% Cloud Operational Availability",
+    ctaLabel: "Explore Zakeem Business Suite",
+    ctaHref: "/products/business-suite",
+    internalRoute: "/products/business-suite",
+    featured: true,
+  },
+  {
     id: "zakeem-realty-erp",
     name: "Zakeem Realty ERP",
     category: "real-estate",
     categoryLabel: "Real Estate & Property Tech",
-    tagline: "Flagship Real Estate, Property Management & Land Sales Platform",
+    tagline: "Enterprise Real Estate, Property Management & Land Sales Platform",
     valueProposition: "Consolidate sales, land allocation, construction procurement, and accounting into one sovereign system.",
     lifecycleStatus: "Available",
     lifecycleBadge: "v2.4 Live in Production",
@@ -450,7 +682,7 @@ export const STANDALONE_PRODUCTS: StandaloneProductItem[] = [
     ctaLabel: "View ERP Plans & Request Demo",
     ctaHref: "/products/zakeem-realty-erp",
     internalRoute: "/products/zakeem-realty-erp",
-    featured: true,
+    featured: false,
   },
   {
     id: "zakeem-cortex-ai",
@@ -780,6 +1012,72 @@ export interface StackModule {
 }
 
 export const STACK_MODULES: StackModule[] = [
+  {
+    id: "stack-bs-core",
+    name: "Business Suite: Inventory, Invoicing & POS",
+    category: "Business Suite",
+    tagline: "Core SKU catalog, commercial invoicing, retail POS & custom document templates",
+    hasPrice: true,
+    monthlyPrice: 7500,
+    statusBadge: "Flagship Core",
+    statusType: "approved",
+    description: "Standalone core commerce module (5 users, 1 warehouse, 500 SKUs, 300 invoices/mo)."
+  },
+  {
+    id: "stack-bs-growth-ops",
+    name: "Business Suite: Multi-Warehouse, FEFO & Analytics",
+    category: "Business Suite",
+    tagline: "Inter-warehouse transfers, FEFO batch & expiry control, executive CSV analytics",
+    hasPrice: true,
+    monthlyPrice: 3500,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Adds multi-branch warehouse transfers, lot/expiry governance, and management reporting."
+  },
+  {
+    id: "stack-bs-manufacturing",
+    name: "Business Suite: Manufacturing & Production",
+    category: "Business Suite",
+    tagline: "BOM versioning, work centres, production orders, QC, scrap, costing & batch genealogy",
+    hasPrice: true,
+    monthlyPrice: 4500,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "End-to-end production runs connecting raw materials to finished-goods inventory."
+  },
+  {
+    id: "stack-bs-restaurant",
+    name: "Business Suite: Restaurant Management",
+    category: "Business Suite",
+    tagline: "Menu catalog, dine-in & takeaway counter ordering, kitchen stock & shift sales",
+    hasPrice: true,
+    monthlyPrice: 4000,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Hospitality & food-service workflow module linked to core inventory and POS."
+  },
+  {
+    id: "stack-bs-fashion",
+    name: "Business Suite: Fashion & Boutique Operations",
+    category: "Business Suite",
+    tagline: "Size, color & style variant matrices, seasonal collections & showroom POS sync",
+    hasPrice: true,
+    monthlyPrice: 4000,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Apparel & footwear inventory control built for clothing brands and boutiques."
+  },
+  {
+    id: "stack-bs-ai-api",
+    name: "Business Suite: ZakkyAI Assistant & Enterprise API",
+    category: "Business Suite",
+    tagline: "Natural language inventory/commercial analytics, programmatic API & external webhooks",
+    hasPrice: true,
+    monthlyPrice: 3000,
+    statusBadge: "Standalone Add-On",
+    statusType: "approved",
+    description: "Adds read-only ZakkyAI business intelligence and external developer API integrations."
+  },
   {
     id: "stack-erp-core",
     name: "Realty ERP: Core Platform",

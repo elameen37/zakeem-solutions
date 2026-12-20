@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 
 export const StackBuilder: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([
-    "stack-erp-core",
-    "stack-erp-scale",
+    "stack-bs-core",
+    "stack-bs-growth-ops",
   ]);
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("annual");
 
@@ -33,18 +33,18 @@ export const StackBuilder: React.FC = () => {
   )}&billing=${billingPeriod}`;
 
   return (
-    <section className="py-16 bg-[#06152b] border-y border-white/10 relative" data-surface="dark">
+    <section id="stack-builder" className="py-16 bg-[#06152b] border-y border-white/10 relative scroll-mt-24" data-surface="dark">
       <div className="container mx-auto px-4 md:px-6 max-w-7xl">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <Badge variant="neon">Interactive Commercial Calculator</Badge>
+            <Badge variant="neon">Customize Your Plan</Badge>
             <Badge variant="blue">Configurable Savings</Badge>
           </div>
           <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Build Your Zakeem Stack
+            Build Your Custom Zakeem Stack
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-            Select the software modules and specialized solutions your organization needs. Combine 2 or more platform modules to automatically unlock bundle savings, plus an additional 20% on annual billing.
+            Mix and match standalone Zakeem Business Suite modules, Realty ERP, and specialized enterprise capabilities. Combine 2 or more priced modules to automatically unlock 20% bundle savings, plus an additional 20% on annual billing.
           </p>
         </div>
 

@@ -138,6 +138,11 @@ export function getCommercialContextSummary(params: NormalizedCommercialParams):
     if (params.suite === "growth") parts.push("Growth Business Suite");
     else if (params.suite === "enterprise") parts.push("Enterprise Business Suite");
     else parts.push(`Suite: ${params.suite}`);
+  } else if (params.product === "zakeem-business-suite" && params.tier) {
+    if (params.tier === "starter") parts.push("Zakeem Business Suite — Starter Plan (₦7,500/mo)");
+    else if (params.tier === "growth") parts.push("Zakeem Business Suite — Growth Plan (₦9,500/mo)");
+    else if (params.tier === "enterprise") parts.push("Zakeem Business Suite — Enterprise Plan (₦11,000/mo)");
+    else parts.push(`Zakeem Business Suite (${params.tier})`);
   } else if (params.tier) {
     if (params.tier === "starter") parts.push("Realty ERP Starter Tier");
     else if (params.tier === "business") parts.push("Realty ERP Business Tier");

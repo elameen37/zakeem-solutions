@@ -42,7 +42,7 @@ export const PricingPage: React.FC = () => {
     <>
       <SEO
         title="Enterprise Pricing & Multi-Product Architecture — Zakeem Solutions"
-        description="Transparent, predictable enterprise software investment models. Review verified subscription tiers for Zakeem Realty ERP, multi-product business suites, and engineering retainers in Nigeria."
+        description="Transparent, predictable enterprise software investment models. Review verified NGN subscription tiers for Zakeem Business Suite, Zakeem Realty ERP, multi-product business suites, and engineering retainers in Nigeria."
         canonical="https://www.zakeemsolutions.com/pricing"
         schema={getFAQPageSchema(PRICING_FAQS)}
       />

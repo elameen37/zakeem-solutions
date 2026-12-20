@@ -23,6 +23,8 @@ import { SEO } from "@/components/seo/SEO";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { BusinessSuitePricingSection } from "@/components/pricing/BusinessSuitePricingSection";
+import { BillingPeriod } from "@/data/pricing";
 import { trackProductView } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
@@ -304,6 +306,7 @@ const BUSINESS_SUITE_SCHEMA = {
 
 export const ZakeemBusinessSuitePage: React.FC = () => {
   const [selectedPreview, setSelectedPreview] = useState<"overview" | "modules" | "branches">("overview");
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
 
   useEffect(() => {
     trackProductView({
@@ -718,7 +721,20 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
         </div>
       </section>
 
-      {/* F. CONVERSION SECTION */}
+      {/* F. COMMERCIAL SUBSCRIPTION PLANS */}
+      <section
+        data-surface="dark"
+        className="py-16 lg:py-24 bg-[#040e1d] border-b border-white/10"
+      >
+        <div className="container mx-auto px-4 md:px-6 max-w-7xl">
+          <BusinessSuitePricingSection
+            billingPeriod={billingPeriod}
+            onBillingPeriodChange={setBillingPeriod}
+          />
+        </div>
+      </section>
+
+      {/* G. CONVERSION SECTION */}
       <section className="py-16 lg:py-24">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl">
           <div
@@ -732,7 +748,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
               Ready to Unify Your Business Operations?
             </h2>
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Schedule a guided walkthrough with our solutions team to see how Zakeem Business Suite fits your inventory, invoicing, POS, manufacturing, restaurant, or fashion workflows. Talk to us for tailored licensing and deployment pricing.
+              Schedule a guided walkthrough with our solutions team to see how Zakeem Business Suite fits your inventory, invoicing, POS, manufacturing, restaurant, or fashion workflows. Start on Starter (₦7,500/mo), Growth (₦9,500/mo), or Enterprise (₦11,000/mo).
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
               <Button

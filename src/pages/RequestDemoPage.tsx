@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Building2,
   Save,
+  ExternalLink,
+  Sparkles,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
@@ -533,6 +535,44 @@ export const RequestDemoPage: React.FC = () => {
                   <CheckCircle2 className="w-5 h-5 text-[#e57804] shrink-0 mt-0.5" />
                   <span>Architecture, cloud VPC, and security review</span>
                 </div>
+              </div>
+
+              {/* 24-Hour Instant Self-Serve Demo Alternative */}
+              <div
+                data-surface="dark"
+                className="mt-6 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#081c38] to-[#051226] border border-[#e57804]/35 shadow-xl space-y-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 text-[#e57804]" />
+                    <span>Instant Self-Serve Access</span>
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                    24-Hour Free Trial
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-white">
+                    Prefer to Try Without Scheduling?
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                    Launch an interactive 24-hour sandbox of{" "}
+                    <strong className="text-white">Zakeem Business Suite</strong> immediately — explore inventory, invoicing, POS, manufacturing, restaurants, fashion, and analytics at your own pace.
+                  </p>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="md"
+                  href="https://zakeem-inventory-invoice.vercel.app/demo"
+                  isExternal
+                  rightIcon={<ExternalLink className="w-4 h-4" />}
+                  className="w-full min-h-[44px]"
+                  data-analytics-id="request-demo-24hr-sandbox-cta"
+                >
+                  Try 24-Hour Interactive Demo
+                </Button>
               </div>
             </div>
 

@@ -81,7 +81,7 @@ export const AboutPage: React.FC = () => {
               <div className="p-5 rounded-xl bg-white/5 border border-white/10">
                 <h4 className="text-base font-bold text-white mb-2">2. A Product Engineering Lab</h4>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Building deep vertical platforms such as Zakeem Realty ERP, Cortex AI, and Flow Procure that solve structural market bottlenecks across African real estate, trade, and logistics.
+                  Building flagship and vertical platforms such as Zakeem Business Suite, Zakeem Realty ERP, Cortex AI, and Flow Procure that solve structural market bottlenecks across African commerce, manufacturing, hospitality, real estate, trade, and logistics.
                 </p>
               </div>
             </div>

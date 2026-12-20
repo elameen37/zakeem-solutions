@@ -3,36 +3,43 @@ import { Link } from "react-router-dom";
 import { 
   X, Send, RotateCcw, ArrowRight, Minimize2, 
   MessageSquare, ExternalLink, Bot, ShieldCheck,
-  Mic, Volume2, VolumeX
+  Mic, Volume2, VolumeX, Compass, ChevronDown
 } from "lucide-react";
 import { zakkyService } from "../../lib/zakky/zakkyService";
 import { ZakkyMessage } from "../../lib/zakky/types";
+import {
+  ZAKKY_INTRO_PROMPTS,
+  ZAKKY_PROMPT_CATEGORIES,
+} from "../../lib/zakky/promptCatalog";
+import { MAX_ZAKKY_MESSAGE_LENGTH } from "../../lib/zakky/systemPrompt";
 import { useZakkyVoice } from "../../lib/zakky/useZakkyVoice";
 import { cn } from "../../lib/utils";
 import { useTheme } from "../../context/ThemeContext";
 import { ZakkyMarkdownRenderer } from "./ZakkyMarkdownRenderer";
 
-const PROMPT_SUGGESTIONS = [
-  "What modules are included in Zakeem Realty ERP?",
-  "How does the annual 20% discount work?",
-  "What engineering services do you offer?",
-  "Tell me about your Lagos and Abuja offices.",
-  "Are there open engineering roles?",
-];
-
 export const ZakkyAIChatWidget: React.FC = () => {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ZakkyMessage[]>([
-    zakkyService.getInitialGreeting(),
-  ]);
+  const [messages, setMessages] = useState<ZakkyMessage[]>(() =>
+    zakkyService.loadPersistedMessages()
+  );
   const [input, setInput] = useState("");
+  const [inputError, setInputError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [streamingContent, setStreamingContent] = useState<string | null>(null);
+  const [showTopicExplorer, setShowTopicExplorer] = useState(false);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
+    ZAKKY_PROMPT_CATEGORIES[2].id // Default to Zakeem Business Suite
+  );
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Persist non-sensitive public conversation in sessionStorage
+  useEffect(() => {
+    zakkyService.savePersistedMessages(messages);
+  }, [messages]);
 
   // Auto-hide on mobile view when scrolling down
   const [isMobileHidden, setIsMobileHidden] = useState(false);
@@ -121,8 +128,21 @@ export const ZakkyAIChatWidget: React.FC = () => {
   }, [isOpen, messages, streamingContent, stopListening, stopSpeaking]);
 
   const handleSend = async (textToSend?: string) => {
-    const query = (textToSend || input).trim();
-    if (!query || isLoading) return;
+    const query = (textToSend ?? input).trim();
+    if (isLoading) return;
+
+    if (!query) {
+      setInputError("Please enter a question before sending.");
+      return;
+    }
+
+    if (query.length > MAX_ZAKKY_MESSAGE_LENGTH) {
+      setInputError(`Messages are limited to ${MAX_ZAKKY_MESSAGE_LENGTH} characters.`);
+      return;
+    }
+
+    setInputError(null);
+    setShowTopicExplorer(false);
 
     // Stop listening or prior speech if active
     if (isListening) stopListening();
@@ -183,10 +203,17 @@ export const ZakkyAIChatWidget: React.FC = () => {
   const handleReset = () => {
     stopListening();
     stopSpeaking();
+    zakkyService.clearPersistedMessages();
     setMessages([zakkyService.getInitialGreeting()]);
     setStreamingContent(null);
+    setInputError(null);
+    setShowTopicExplorer(false);
     setIsLoading(false);
   };
+
+  const activeCategory =
+    ZAKKY_PROMPT_CATEGORIES.find((c) => c.id === selectedCategoryId) ||
+    ZAKKY_PROMPT_CATEGORIES[0];
 
   return (
     <div
@@ -313,12 +340,30 @@ export const ZakkyAIChatWidget: React.FC = () => {
                   </span>
                 </div>
                 <p className={cn("text-[11px] font-mono", isDark ? "text-slate-300" : "text-slate-500")}>
-                  Enterprise Knowledge Agent
+                  Zakeem Solutions Digital Assistant
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowTopicExplorer((prev) => !prev)}
+                title="Browse 14 Guided Topic Categories"
+                aria-expanded={showTopicExplorer}
+                className={cn(
+                  "px-2 py-1.5 rounded-lg text-[11px] font-mono font-semibold flex items-center gap-1 transition-colors cursor-pointer",
+                  showTopicExplorer
+                    ? "bg-[#e57804] text-white"
+                    : isDark
+                    ? "text-amber-300 bg-white/5 hover:bg-white/10"
+                    : "text-[#cf6a02] bg-[#e57804]/10 hover:bg-[#e57804]/20"
+                )}
+                aria-label="Browse guided prompt topics"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Topics</span>
+              </button>
               <button
                 type="button"
                 onClick={toggleVoiceOutput}
@@ -531,31 +576,115 @@ export const ZakkyAIChatWidget: React.FC = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Prompt Suggestions (shown if conversation is at starter state) */}
-          {messages.length <= 2 && !streamingContent && (
+          {/* Guided Prompt Explorer (14 Organised Categories — accessible anytime without losing conversation) */}
+          {showTopicExplorer && !isLoading && (
             <div
+              data-testid="zakky-topic-explorer"
               className={cn(
-                "px-4 py-2 border-t overflow-x-auto no-scrollbar flex items-center gap-1.5",
-                isDark ? "border-white/5 bg-[#051325]/50" : "border-slate-200 bg-slate-50"
+                "px-3.5 py-3 border-t max-h-[215px] flex flex-col gap-2.5 shrink-0",
+                isDark ? "border-white/10 bg-[#051325]/95" : "border-slate-200 bg-slate-50"
               )}
             >
-              <span
-                className={cn(
-                  "text-[10px] font-mono uppercase tracking-wider shrink-0 flex items-center gap-1",
-                  isDark ? "text-slate-400" : "text-slate-600"
-                )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#e57804] font-semibold flex items-center gap-1.5">
+                  <Compass className="w-3 h-3" />
+                  <span>Guided Topics ({ZAKKY_PROMPT_CATEGORIES.length})</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowTopicExplorer(false)}
+                  aria-label="Collapse guided topics"
+                  className={cn(
+                    "text-[10px] font-mono flex items-center gap-0.5 cursor-pointer",
+                    isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                  )}
+                >
+                  <span>Hide</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+              </div>
+
+              {/* Category Pills */}
+              <div
+                role="tablist"
+                aria-label="ZakkyAI prompt categories"
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
               >
-                <MessageSquare className="w-3 h-3 text-[#e57804]" /> Prompts:
-              </span>
-              {PROMPT_SUGGESTIONS.map((sug, i) => (
+                {ZAKKY_PROMPT_CATEGORIES.map((cat) => {
+                  const selected = cat.id === activeCategory.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className={cn(
+                        "text-[11px] font-mono px-2.5 py-1 rounded-full border whitespace-nowrap transition-colors cursor-pointer shrink-0",
+                        selected
+                          ? "bg-[#e57804] text-white border-[#e57804]"
+                          : isDark
+                          ? "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      )}
+                    >
+                      {cat.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selected Category Prompts */}
+              <div className="overflow-y-auto space-y-1.5 pr-1">
+                <p className={cn("text-[10px]", isDark ? "text-slate-400" : "text-slate-500")}>
+                  {activeCategory.description}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeCategory.prompts.map((promptText) => (
+                    <button
+                      key={promptText}
+                      type="button"
+                      onClick={() => handleSend(promptText)}
+                      className={cn(
+                        "text-left text-[11px] px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer",
+                        isDark
+                          ? "bg-white/5 hover:bg-[#e57804]/20 text-slate-200 hover:text-white border-white/10 hover:border-[#e57804]/40"
+                          : "bg-white hover:bg-[#e57804]/10 text-slate-700 hover:text-slate-950 border-slate-200 hover:border-[#e57804]/40"
+                      )}
+                    >
+                      {promptText}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Introductory Quick-Start Prompts (shown on fresh chat when explorer is collapsed) */}
+          {!showTopicExplorer && messages.length <= 1 && !streamingContent && (
+            <div
+              className={cn(
+                "px-3.5 py-2 border-t overflow-x-auto no-scrollbar flex items-center gap-1.5 shrink-0",
+                isDark ? "border-white/5 bg-[#051325]/60" : "border-slate-200 bg-slate-50"
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setShowTopicExplorer(true)}
+                className="text-[10px] font-mono uppercase tracking-wider shrink-0 flex items-center gap-1 px-2 py-1 rounded-full bg-[#e57804]/15 text-[#e57804] border border-[#e57804]/30 hover:bg-[#e57804]/25 cursor-pointer"
+              >
+                <MessageSquare className="w-3 h-3" />
+                <span>14 Topics</span>
+              </button>
+              {ZAKKY_INTRO_PROMPTS.map((sug, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => handleSend(sug)}
                   className={cn(
-                    "text-[11px] px-2.5 py-1 rounded-full border whitespace-nowrap transition-colors",
+                    "text-[11px] px-2.5 py-1 rounded-full border whitespace-nowrap transition-colors cursor-pointer",
                     isDark
-                      ? "bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/5"
+                      ? "bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10"
                       : "bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-950 border-slate-200 shadow-2xs"
                   )}
                 >
@@ -565,7 +694,7 @@ export const ZakkyAIChatWidget: React.FC = () => {
             </div>
           )}
 
-          {/* Input Bar */}
+          {/* Custom Natural-Language Composer Bar */}
           <div
             className={cn(
               "p-3 border-t shrink-0",
@@ -577,17 +706,32 @@ export const ZakkyAIChatWidget: React.FC = () => {
                 e.preventDefault();
                 handleSend();
               }}
-              className="flex items-center gap-2"
+              className="flex items-end gap-2"
             >
-              <input
+              <textarea
                 ref={inputRef}
-                type="text"
+                rows={1}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={isListening ? "Listening... Speak now into microphone..." : "Ask about Realty ERP, NGN pricing, careers..."}
+                maxLength={MAX_ZAKKY_MESSAGE_LENGTH + 40}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  if (inputError) setInputError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                placeholder={
+                  isListening
+                    ? "Listening... Speak now into microphone..."
+                    : "Ask any custom question (Enter to send, Shift+Enter new line)..."
+                }
                 disabled={isLoading}
+                aria-label="Ask ZakkyAI a custom question"
                 className={cn(
-                  "flex-1 border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm transition-colors disabled:opacity-50 focus:outline-none focus:border-[#e57804]",
+                  "flex-1 resize-none max-h-24 min-h-[44px] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm transition-colors disabled:opacity-50 focus:outline-none focus:border-[#e57804]",
                   isListening && "border-[#e57804] ring-2 ring-[#e57804]/40 animate-pulse",
                   isDark
                     ? "bg-black/40 border-white/10 text-white placeholder-slate-400"
@@ -609,7 +753,7 @@ export const ZakkyAIChatWidget: React.FC = () => {
                   disabled={isLoading}
                   title={isListening ? "Listening... Click to stop" : "Speak to ZakkyAI (Microphone)"}
                   className={cn(
-                    "p-2.5 rounded-xl transition-all shrink-0 cursor-pointer border",
+                    "min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-xl transition-all shrink-0 cursor-pointer border",
                     isListening
                       ? "bg-[#e57804] text-white border-[#e57804] shadow-lg shadow-[#e57804]/40 animate-pulse ring-2 ring-[#e57804]/60"
                       : isDark
@@ -629,12 +773,25 @@ export const ZakkyAIChatWidget: React.FC = () => {
               <button
                 type="submit"
                 disabled={!input.trim() || isLoading}
-                className="p-2.5 rounded-xl bg-[#e57804] hover:bg-[#ff890a] disabled:opacity-40 disabled:hover:bg-[#e57804] text-white transition-colors shrink-0 shadow-lg shadow-[#e57804]/20 btn-keep-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-xl bg-[#e57804] hover:bg-[#ff890a] disabled:opacity-40 disabled:hover:bg-[#e57804] text-white transition-colors shrink-0 shadow-lg shadow-[#e57804]/20 btn-keep-white cursor-pointer"
                 aria-label="Send Message"
               >
                 <Send className="w-4 h-4" />
               </button>
             </form>
+
+            {(inputError || input.length > MAX_ZAKKY_MESSAGE_LENGTH - 150) && (
+              <div className="flex items-center justify-between text-[10px] font-mono mt-1.5 px-1">
+                <span className="text-rose-400">{inputError || ""}</span>
+                <span
+                  className={cn(
+                    input.length > MAX_ZAKKY_MESSAGE_LENGTH ? "text-rose-400 font-bold" : "text-slate-400"
+                  )}
+                >
+                  {input.length}/{MAX_ZAKKY_MESSAGE_LENGTH}
+                </span>
+              </div>
+            )}
 
             {voiceError && (
               <p className="text-[10px] font-mono text-amber-400 mt-1.5 px-1">
@@ -650,9 +807,9 @@ export const ZakkyAIChatWidget: React.FC = () => {
             >
               <span className="flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                <span>Grounded in Zakeem Enterprise Data</span>
+                <span>Grounded in Verified Website Data</span>
               </span>
-              <span>All prices in NGN (₦)</span>
+              <span>NGN (₦) • Press Enter</span>
             </div>
           </div>
         </div>

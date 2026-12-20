@@ -1,203 +1,831 @@
+/**
+ * Zakeem Solutions — Authoritative Website Knowledge Layer for ZakkyAI
+ *
+ * Dynamically pulls verified data from the repository's canonical registries
+ * (ecosystem.ts, pricing.ts, trainingCourses.ts, services.ts, solutions.ts)
+ * so ZakkyAI never drifts out of sync with published website content.
+ */
+
+import { ZAKEEM_APPLICATIONS } from "@/data/ecosystem";
+import {
+  BUSINESS_SUITE_PRICING_PLANS,
+  STACK_MODULES,
+  formatNaira,
+} from "@/data/pricing";
+import { AUTHORITATIVE_TRAINING_COURSES } from "@/data/trainingCourses";
+import { SERVICES } from "@/data/services";
+import { SOLUTIONS } from "@/data/solutions";
+import { ZakkyActionLink } from "./types";
+
+export type KnowledgeEntity =
+  | "company"
+  | "products"
+  | "business-suite"
+  | "business-suite-pricing"
+  | "manufacturing"
+  | "restaurant"
+  | "fashion"
+  | "realty-erp"
+  | "it-training"
+  | "software-dev"
+  | "ai-automation"
+  | "solutions"
+  | "demo"
+  | "contact";
+
 export interface KnowledgeFact {
+  id: string;
+  entity: KnowledgeEntity;
   topic: string;
   keywords: string[];
+  phrases: string[];
   summary: string;
   details: string;
-  actions: { label: string; href: string }[];
+  actions: ZakkyActionLink[];
+}
+
+function buildBusinessSuitePricingTable(): string {
+  const rows = BUSINESS_SUITE_PRICING_PLANS.map((plan) => {
+    const included = plan.entitlements
+      .filter((e) => e.included)
+      .map((e) => e.title)
+      .join(", ");
+    return `| **${plan.name}** | ${formatNaira(plan.monthlyPrice)} / mo | ${formatNaira(plan.annualPrice)} / yr | ${plan.limits.maxUsers}, ${plan.limits.maxWarehouses}, ${plan.limits.maxProducts}, ${plan.limits.monthlyInvoices} | ${included} |`;
+  }).join("\n");
+
+  return (
+    "| Plan | Monthly (NGN) | Annual (NGN) | Resource Limits | Included Entitlements |\n" +
+    "| :--- | :--- | :--- | :--- | :--- |\n" +
+    rows
+  );
+}
+
+function buildStandaloneModulesList(): string {
+  return STACK_MODULES.filter((m) => m.category === "Business Suite" && m.monthlyPrice)
+    .map(
+      (m) =>
+        `- **${m.name.replace("Business Suite: ", "")}:** ${formatNaira(m.monthlyPrice || 0)} / mo (${formatNaira((m.monthlyPrice || 0) * 12)} / yr) — ${m.tagline}`
+    )
+    .join("\n");
+}
+
+function buildTrainingCoursesList(): string {
+  return AUTHORITATIVE_TRAINING_COURSES.map(
+    (c) => `- **${c.title}** (*${c.level} — ${c.badge}*): ${c.summary}`
+  ).join("\n");
+}
+
+function buildServicesList(): string {
+  return SERVICES.map((s) => `- **${s.title}:** ${s.description || s.tagline}`).join("\n");
+}
+
+function buildProductsSummary(): string {
+  return ZAKEEM_APPLICATIONS.slice(0, 6)
+    .map((p) => `- **${p.name}** (*${p.status}*): ${p.tagline}`)
+    .join("\n");
+}
+
+function buildSolutionsList(): string {
+  return SOLUTIONS.slice(0, 8)
+    .map((s) => `- **${s.title}:** ${s.description || s.tagline}`)
+    .join("\n");
 }
 
 export const ZAKKY_KNOWLEDGE_BASE: KnowledgeFact[] = [
   {
+    id: "about-zakeem",
+    entity: "company",
+    topic: "About Zakeem Solutions",
+    keywords: [
+      "about",
+      "company",
+      "zakeem solutions",
+      "who are you",
+      "what does zakeem do",
+      "mission",
+      "philosophy",
+      "partnership",
+      "work with",
+    ],
+    phrases: [
+      "what does zakeem solutions do",
+      "about zakeem",
+      "who is zakeem",
+      "how can i work with zakeem",
+    ],
+    summary:
+      "**Zakeem Solutions** is an enterprise technology, software engineering, and digital transformation company serving businesses and institutions across Nigeria and globally (*Technology • Intelligence • Delivery*).",
+    details:
+      "We operate across three core areas:\n- **Proprietary Product Platforms:** Led by our flagship **Zakeem Business Suite** alongside **Zakeem Realty ERP**, **Zakeem Forecourt**, **Zakeem Smart Attendance**, **Zakeem Events Booking**, and **Zakeem Cortex AI**.\n- **Custom Engineering & Advisory Services:** Bespoke software development, web applications, AI & process automation, cloud infrastructure, cybersecurity, and CTO advisory.\n- **Zakeem IT Training Academy:** Structured Online and Onsite technology and AI certification programmes.\n\n**Offices:** Lagos (Victoria Island) and Abuja (Central Business District), Nigeria.",
+    actions: [
+      { label: "About Zakeem Solutions", href: "/about" },
+      { label: "Explore Products", href: "/products" },
+      { label: "Contact Our Team", href: "/contact" },
+    ],
+  },
+  {
+    id: "products-overview",
+    entity: "products",
+    topic: "Products & Platforms Overview",
+    keywords: [
+      "products",
+      "platforms",
+      "apps",
+      "software",
+      "portfolio",
+      "ecosystem",
+      "difference",
+      "compare",
+      "which platform",
+      "suitable",
+    ],
+    phrases: [
+      "what products does zakeem",
+      "which platform is suitable",
+      "difference between business suite and realty erp",
+      "business suite vs realty erp",
+    ],
+    summary:
+      "Zakeem Solutions offers a portfolio of enterprise software platforms led by **Zakeem Business Suite** (our primary flagship starter application for general commercial operations) and **Zakeem Realty ERP** (our specialized real estate platform).",
+    details:
+      `### Key Published Products\n${buildProductsSummary()}\n\n### Choosing Between Business Suite & Realty ERP\n- **Choose Zakeem Business Suite** if you run a retail, wholesale, distribution, manufacturing, restaurant, fashion/boutique, or multi-branch commercial business needing inventory, invoicing, POS, reporting, and ZakkyAI assistance (starting from **₦7,500 / mo**).\n- **Choose Zakeem Realty ERP** if you are a real estate developer, property manager, or land aggregator needing property sales, GIS plot subdivision, tenant lease accounting, and construction procurement (starting from **₦150,000 / mo**).`,
+    actions: [
+      { label: "Zakeem Business Suite", href: "/products/business-suite" },
+      { label: "Zakeem Realty ERP", href: "/products/zakeem-realty-erp" },
+      { label: "All Products", href: "/products" },
+    ],
+  },
+  {
+    id: "business-suite-overview",
+    entity: "business-suite",
+    topic: "Zakeem Business Suite",
+    keywords: [
+      "business suite",
+      "zakeem business suite",
+      "flagship",
+      "inventory and invoice",
+      "all-in-one",
+      "business operations",
+      "growing businesses",
+      "sme",
+    ],
+    phrases: [
+      "what is zakeem business suite",
+      "what business operations can it manage",
+      "is it suitable for growing businesses",
+      "tell me about business suite",
+    ],
+    summary:
+      "**Zakeem Business Suite** is Zakeem Solutions' primary flagship starter application — one unified platform to manage, operate, and grow your business.",
+    details:
+      "It brings together **10 core business capabilities** in one NGN-first (optional USD) platform:\n1. **Inventory Management** (SKUs, stock movements, reorder alerts, multi-warehouse)\n2. **Invoicing & Sales** (numbered invoices, configurable tax/VAT fields, receivables)\n3. **Point of Sale (POS)** (counter checkout, shift management, retail receipts)\n4. **Manufacturing Management** (BOM versioning, work centres, production orders, QC, scrap, costing)\n5. **Restaurant Management** (menu catalog, dine-in/takeaway orders, kitchen stock)\n6. **Fashion Business Management** (size/colour/style variants, collections, boutique POS)\n7. **Business Reporting & Analytics** (valuation, sales, receivables, CSV exports)\n8. **Multi-User & Role-Based Access (RBAC)**\n9. **Organization & Branch Management**\n10. **ZakkyAI Business Intelligence & Assistance** (read-only natural language inventory/commercial analytics on Growth & Enterprise, with expanded forecasting on the roadmap)\n\nPlans start at **₦7,500 / mo** (Starter), **₦9,500 / mo** (Growth), and **₦11,000 / mo** (Enterprise).",
+    actions: [
+      { label: "Explore Business Suite", href: "/products/business-suite" },
+      { label: "View NGN Plans", href: "/pricing" },
+      { label: "Request a Demo", href: "/request-demo?product=business-suite" },
+    ],
+  },
+  {
+    id: "business-suite-inventory",
+    entity: "business-suite",
+    topic: "Inventory Management & Multi-Warehouse",
+    keywords: [
+      "inventory",
+      "stock",
+      "warehouse",
+      "warehouses",
+      "sku",
+      "fefo",
+      "batch",
+      "expiry",
+      "reorder",
+      "transfer",
+      "transfers",
+    ],
+    phrases: [
+      "does it support inventory",
+      "manage multiple warehouses",
+      "multi-warehouse",
+      "inventory across",
+      "low stock",
+      "fefo batch",
+    ],
+    summary:
+      "Zakeem Business Suite provides structured **Inventory Management**, multi-warehouse stock control, and FEFO batch/expiry governance.",
+    details:
+      "- **Core Inventory (Starter — ₦7,500/mo):** Centralized SKU catalog (up to 500 SKUs, 1 warehouse, 5 users), stock-in/stock-out tracking, adjustments, and low-stock reorder alerts.\n- **Multi-Warehouse & FEFO (Growth — ₦9,500/mo):** Up to **5 warehouses**, **5,000 SKUs**, **25 users**, inter-warehouse stock transfers, and **FEFO Batch & Expiry Control** (lot tracking, expiry alerts, FEFO dispatch).\n- **High-Scale Distribution (Enterprise — ₦11,000/mo):** Up to **50 warehouses**, **100,000 SKUs**, **250 users**, plus API access and manufacturing.\n- **Standalone Option:** Core Inventory/POS (**₦7,500/mo**) + Multi-Warehouse, FEFO & Analytics Add-On (**₦3,500/mo**) — eligible for **20% bundle savings** in the Custom Plan Builder.",
+    actions: [
+      { label: "Business Suite Inventory", href: "/products/business-suite#module-inventory" },
+      { label: "Compare Plans", href: "/pricing" },
+      { label: "Customize Plan", href: "/pricing#stack-builder" },
+    ],
+  },
+  {
+    id: "business-suite-invoicing-pos",
+    entity: "business-suite",
+    topic: "Invoicing, Sales & Point of Sale (POS)",
+    keywords: [
+      "invoice",
+      "invoicing",
+      "pos",
+      "point of sale",
+      "sales",
+      "receipt",
+      "receipts",
+      "cash register",
+      "receivables",
+      "vat",
+      "tax",
+      "payment",
+      "templates",
+    ],
+    phrases: [
+      "inventory and invoicing",
+      "point of sale",
+      "cash registers",
+      "custom document templates",
+      "track payments",
+    ],
+    summary:
+      "Zakeem Business Suite connects **Point of Sale (POS)** counter checkout directly with professional **NGN-first Invoicing** and customer receivables tracking.",
+    details:
+      "- **Retail POS & Cash Registers:** Fast counter checkout, shift management, and branded retail receipts (included from Starter at **₦7,500/mo**).\n- **Professional Invoicing:** Numbered invoices with line items, discounts, configurable tax/VAT fields, and **Custom Document Templates**.\n- **Receivables & Payments:** Track paid, partially paid, unpaid, and overdue balances per customer.\n- **Monthly Invoice Limits:** 300 invoices/mo (Starter), 2,500/mo (Growth), and 50,000/mo (Enterprise).",
+    actions: [
+      { label: "Invoicing & POS Details", href: "/products/business-suite#module-invoicing-pos" },
+      { label: "View Pricing", href: "/pricing" },
+      { label: "Request a Demo", href: "/request-demo?product=business-suite" },
+    ],
+  },
+  {
+    id: "business-suite-manufacturing",
+    entity: "manufacturing",
+    topic: "Manufacturing & Production Management",
+    keywords: [
+      "manufacturing",
+      "production",
+      "bom",
+      "bill of materials",
+      "bills of materials",
+      "work centre",
+      "work center",
+      "qc",
+      "quality control",
+      "scrap",
+      "costing",
+      "batch genealogy",
+      "factory",
+    ],
+    phrases: [
+      "manufacturing module",
+      "bills of materials",
+      "production orders",
+      "quality control",
+      "production costing",
+      "manufacturing company",
+    ],
+    summary:
+      "The **Manufacturing & Production** module in Zakeem Business Suite connects raw material inventory with production runs, quality control, and finished-goods stock.",
+    details:
+      "### Verified Capabilities\n- **BOM Versioning:** Manage structured bills of materials for raw materials and components.\n- **Work Centres & Production Orders:** Plan and track production batches from raw inputs to finished goods.\n- **Quality Control (QC), Scrap & Costing:** Track inspection outcomes, material scrap, production costing, and batch genealogy.\n\n### Availability & Pricing\n- Included in **Zakeem Business Suite Enterprise** (**₦11,000 / mo** or **₦132,000 / yr**).\n- Also available as a **Standalone Module** at **₦4,500 / mo** (**₦54,000 / yr**) via the Custom Plan Builder.\n- For bespoke factory ERP integrations beyond standard modules, our **Custom Software Engineering** team can scope tailored extensions.",
+    actions: [
+      { label: "Manufacturing Module", href: "/products/business-suite#module-manufacturing" },
+      { label: "Enterprise & Standalone Pricing", href: "/pricing" },
+      { label: "Request Manufacturing Demo", href: "/request-demo?product=business-suite&tier=enterprise" },
+    ],
+  },
+  {
+    id: "business-suite-restaurant",
+    entity: "restaurant",
+    topic: "Restaurant Management",
+    keywords: [
+      "restaurant",
+      "restaurants",
+      "food",
+      "kitchen",
+      "menu",
+      "cafe",
+      "bakery",
+      "dine-in",
+      "takeaway",
+      "hospitality",
+      "orders",
+    ],
+    phrases: [
+      "restaurant management",
+      "restaurant inventory",
+      "restaurant sales",
+      "restaurants manage orders",
+      "food service",
+    ],
+    summary:
+      "Zakeem Business Suite includes a dedicated **Restaurant Management** module designed for restaurants, cafes, bakeries, and quick-service food operators.",
+    details:
+      "### Capabilities\n- **Menu Catalog:** Organize menu categories, pricing, modifiers, and item availability.\n- **Order & Counter Operations:** Capture dine-in, takeaway, and counter orders with fast receipt generation.\n- **Kitchen & Ingredient Stock Awareness:** Connect food-service sales with underlying ingredient/supply inventory.\n- **Shift Sales Summaries:** Track daily shift totals and top-selling menu items.\n\n### Pricing Options\n- Available inside **Zakeem Business Suite** plans (Starter from **₦7,500/mo**, Growth **₦9,500/mo**, Enterprise **₦11,000/mo**), or as a **Standalone Restaurant Module** at **₦4,000 / mo** (**₦48,000 / yr**) in the Custom Plan Builder.",
+    actions: [
+      { label: "Restaurant Module", href: "/products/business-suite#module-restaurant" },
+      { label: "View Pricing", href: "/pricing" },
+      { label: "Request a Demo", href: "/request-demo?product=business-suite" },
+    ],
+  },
+  {
+    id: "business-suite-fashion",
+    entity: "fashion",
+    topic: "Fashion & Boutique Operations",
+    keywords: [
+      "fashion",
+      "boutique",
+      "clothing",
+      "apparel",
+      "sizes",
+      "size",
+      "colour",
+      "color",
+      "variants",
+      "variant",
+      "footwear",
+      "collections",
+      "showroom",
+    ],
+    phrases: [
+      "fashion business",
+      "clothing sizes",
+      "colour variants",
+      "color variants",
+      "boutique sales",
+      "fashion inventory",
+    ],
+    summary:
+      "Zakeem Business Suite includes a dedicated **Fashion Business Management** module built for clothing brands, boutiques, and apparel wholesalers.",
+    details:
+      "### Capabilities\n- **Variant Matrix:** Track inventory by **size, colour, and style** rather than flat single-SKU lists.\n- **Seasonal Collections:** Organize core lines and seasonal drops across showrooms and storage.\n- **Boutique POS Sync:** Connect showroom counter checkout directly to per-variant stock balances.\n- **Fast/Slow Mover Visibility:** Identify best-selling styles and replenish sizes before stockouts.\n\n### Recommended Plan\n- Small single-boutique teams can start on **Starter (₦7,500/mo)** or add the **Standalone Fashion Module (₦4,000/mo)**; multi-outlet fashion brands benefit from **Growth (₦9,500/mo, up to 5 locations)**.",
+    actions: [
+      { label: "Fashion Module", href: "/products/business-suite#module-fashion" },
+      { label: "Compare NGN Plans", href: "/pricing" },
+      { label: "Request Fashion Demo", href: "/request-demo?product=business-suite" },
+    ],
+  },
+  {
+    id: "business-suite-reporting-org",
+    entity: "business-suite",
+    topic: "Reporting, Analytics & Organization / RBAC",
+    keywords: [
+      "reporting",
+      "analytics",
+      "reports",
+      "csv",
+      "export",
+      "rbac",
+      "role-based",
+      "roles",
+      "permissions",
+      "multi-user",
+      "branch",
+      "branches",
+      "organization",
+      "organisation",
+      "team management",
+    ],
+    phrases: [
+      "role-based access",
+      "branch management",
+      "advanced analytics",
+      "multi-user",
+      "team management",
+    ],
+    summary:
+      "Zakeem Business Suite combines **Operational Reporting & Analytics** with **Organization, Branch, Multi-User, and Role-Based Access Control (RBAC)**.",
+    details:
+      "- **Business Reporting & Analytics:** Sales summaries by period/branch/category, inventory valuation, outstanding receivables, low-stock alerts, and **Advanced Analytics & CSV Exports** (included in Growth & Enterprise).\n- **Multi-User & Branch Hierarchy:** Organize head offices, warehouses, and outlets with role boundaries for owners, managers, cashiers, and storekeepers.\n- **User Limits:** 5 users / 1 warehouse (Starter), 25 users / 5 warehouses (Growth), 250 users / 50 warehouses (Enterprise).",
+    actions: [
+      { label: "Reporting & RBAC Modules", href: "/products/business-suite#module-reporting" },
+      { label: "View Plan Limits", href: "/pricing" },
+    ],
+  },
+  {
+    id: "business-suite-zakkyai",
+    entity: "ai-automation",
+    topic: "ZakkyAI inside Business Suite",
+    keywords: [
+      "zakkyai",
+      "zakky ai",
+      "assistant",
+      "business intelligence",
+      "natural language",
+      "forecasting",
+    ],
+    phrases: [
+      "zakkyai in business suite",
+      "zakkyai work inside business suite",
+      "zakkyai business intelligence",
+    ],
+    summary:
+      "Inside Zakeem Business Suite, **ZakkyAI Assistant** provides **read-only natural language inventory and commercial analytics** scoped strictly to your organisation's permissions.",
+    details:
+      "- **Current Scope (Growth & Enterprise plans, or ₦3,000/mo standalone add-on with API):** Ask natural-language questions about your inventory and commercial performance without manually building spreadsheets.\n- **Planned Roadmap:** Deeper demand forecasting, automated reorder intelligence, and anomaly detection are clearly marked as forthcoming roadmap capabilities.\n- **Note:** The public website ZakkyAI assistant you are speaking with right now is separate from Business Suite's private tenant-scoped ZakkyAI.",
+    actions: [
+      { label: "ZakkyAI Module Details", href: "/products/business-suite#module-zakkyai" },
+      { label: "View Growth & Enterprise Plans", href: "/pricing" },
+    ],
+  },
+  {
+    id: "business-suite-pricing",
+    entity: "business-suite-pricing",
+    topic: "Zakeem Business Suite Pricing & Plans",
+    keywords: [
+      "price",
+      "pricing",
+      "cost",
+      "how much",
+      "plans",
+      "subscription",
+      "starter",
+      "growth",
+      "enterprise",
+      "monthly",
+      "annual",
+      "billing",
+      "ngn",
+      "naira",
+    ],
+    phrases: [
+      "business suite subscription plans",
+      "included in the growth plan",
+      "included in starter",
+      "included in enterprise",
+      "monthly and annual billing",
+      "how much does business suite cost",
+    ],
+    summary:
+      "Zakeem Business Suite has three published NGN subscription tiers (**Starter**, **Growth**, and **Enterprise**) with transparent Monthly and Annual billing:",
+    details:
+      `${buildBusinessSuitePricingTable()}\n\n### Monthly vs. Annual Billing\n- **Business Suite Plans:** Annual billing equals 12× the published monthly rate (₦90,000 / ₦114,000 / ₦132,000 per year) for predictable annual budgeting.\n- **Custom Stack Builder & Realty ERP:** Combining 2+ priced standalone modules in **Build Your Custom Stack** unlocks a **20% bundle discount**, plus **20% annual pre-payment savings** on annual billing.`,
+    actions: [
+      { label: "Compare Plans on /pricing", href: "/pricing" },
+      { label: "Customize Your Plan", href: "/pricing#stack-builder" },
+      { label: "Request a Demo", href: "/request-demo?product=business-suite" },
+    ],
+  },
+  {
+    id: "standalone-custom-pricing",
+    entity: "business-suite-pricing",
+    topic: "Standalone Module Pricing & Custom Plan Builder",
+    keywords: [
+      "standalone",
+      "customise",
+      "customize",
+      "custom plan",
+      "stack builder",
+      "add-on",
+      "addon",
+      "individual module",
+      "bundle discount",
+    ],
+    phrases: [
+      "customise my business platform",
+      "customize my business platform",
+      "standalone modules",
+      "standalone prices",
+      "build your stack",
+    ],
+    summary:
+      "You can activate individual **Zakeem Business Suite standalone modules** or mix-and-match them in the **Custom Plan Builder** (`#stack-builder`) on `/pricing`.",
+    details:
+      `### Published Standalone Module Prices\n${buildStandaloneModulesList()}\n\n### Automatic Stack Savings\n- Select **2 or more priced modules** in the Custom Plan Builder to unlock a **20% multi-module bundle discount**.\n- Switch to **Annual Billing** in the Stack Builder for an additional **20% annual pre-payment discount**.\n- For businesses needing 3+ modules, the **Growth (₦9,500/mo)** or **Enterprise (₦11,000/mo)** all-in-one plans typically deliver the highest value.`,
+    actions: [
+      { label: "Open Custom Plan Builder", href: "/pricing#stack-builder" },
+      { label: "View Full Pricing Page", href: "/pricing" },
+      { label: "Request Custom Quote", href: "/contact?type=custom-stack" },
+    ],
+  },
+  {
+    id: "realty-erp",
+    entity: "realty-erp",
     topic: "Zakeem Realty ERP",
-    keywords: ["realty", "erp", "real estate", "property", "tenant", "land", "allocation", "subdivision", "sales", "mortgage"],
+    keywords: [
+      "realty",
+      "realty erp",
+      "real estate",
+      "property",
+      "tenant",
+      "land",
+      "plot",
+      "subdivision",
+      "lease",
+      "gis",
+    ],
+    phrases: [
+      "what is zakeem realty erp",
+      "realty erp cost",
+      "real estate platform",
+    ],
     summary:
-      "Zakeem Realty ERP (v2.4 Enterprise) is our flagship multi-tenant platform built for institutional real estate developers, property managers, and land aggregators across Africa.",
+      "**Zakeem Realty ERP (v2.4 Enterprise)** is our specialized multi-tenant platform engineered for real estate developers, property managers, and land aggregators.",
     details:
-      "Key modules include:\n- Property Sales & Direct Payment Workflows\n- Dynamic Land Subdivision & Plot Allocation\n- Enterprise Tenant & Lease Accounting\n- Zakky AI Predictive Valuation Engine\n- Vendor Procurement & Milestone Billing\n- Multi-organization Audit-Proof Ledger\n\nIt delivers 99.9% sales record accuracy and accelerates inventory velocity by 3.4x.",
+      "### Core Capabilities\n- Property Sales & Direct Payment Workflows\n- Dynamic GIS Land Subdivision & Plot Allocation\n- Enterprise Tenant & Lease Accounting\n- Integrated Zakky AI Predictive Valuation Engine\n- Vendor Procurement & Construction Milestone Tracking\n\n### Published NGN Subscription Tiers\n- **Growth Enterprise (Starter):** From **₦150,000 / mo** (up to 10 users; 20% discount on annual billing)\n- **Business Scale:** From **₦350,000 / mo** (up to 25 users, multi-entity & GIS)\n- **Enterprise Sovereign:** Custom annual agreement (unlimited users, private VPC / air-gapped hosting)",
     actions: [
-      { label: "Explore Realty ERP Platform", href: "/products/zakeem-realty-erp" },
-      { label: "Request Live ERP Demo", href: "/request-demo?product=zakeem-realty-erp" },
+      { label: "Explore Realty ERP", href: "/products/zakeem-realty-erp" },
+      { label: "View Realty ERP Pricing", href: "/pricing" },
+      { label: "Request Realty ERP Demo", href: "/request-demo?product=zakeem-realty-erp" },
     ],
   },
   {
-    topic: "Pricing & Billing",
-    keywords: ["price", "pricing", "cost", "how much", "rate", "naira", "ngn", "subscription", "annual", "monthly", "tier", "starter", "business", "enterprise"],
+    id: "it-training-overview",
+    entity: "it-training",
+    topic: "Zakeem IT Training Academy",
+    keywords: [
+      "training",
+      "it training",
+      "courses",
+      "course",
+      "programmes",
+      "programs",
+      "academy",
+      "online",
+      "onsite",
+      "certificate",
+      "certification",
+      "digital literacy",
+      "futurereadyai",
+    ],
+    phrases: [
+      "which training programmes are available",
+      "offer online training",
+      "offer onsite training",
+      "online and onsite",
+      "training courses",
+    ],
     summary:
-      "All platform pricing is denominated in Nigerian Naira (NGN) with transparent monthly and annual billing options.",
+      "**Zakeem IT Training Academy** offers structured, certificate-awarding technology and AI programmes available in both **Online** and **Onsite** delivery modes.",
     details:
-      "Zakeem Solutions provides transparent, multi-product enterprise pricing in Nigerian Naira (NGN):\n\n1. Zakeem Realty ERP:\n- Starter Tier: ₦150,000 / month (or ₦120,000 / month billed annually at ₦1,440,000 / year) for up to 10 active users.\n- Business Tier: ₦350,000 / month (or ₦280,000 / month billed annually at ₦3,360,000 / year) for up to 25 active users.\n- Enterprise Sovereign Tier: Custom agreement with unlimited users, air-gapped hosting, and dedicated SRE.\n\n2. Zakeem Business Suite (Bundles):\n- Growth Suite: ₦500,000 / month (or ₦400,000 / mo billed annually) for up to 20 users. Bundles ERP, Cortex AI Document Cognition Pilot, and Banking Switch.\n- Enterprise Suite: ₦800,000 / month (or ₦640,000 / mo billed annually) for up to 50 users. Bundles advanced ERP, Zakky AI, Cortex AI Pipeline, and Flow connector.\n- Institutional Sovereign Suite: Custom agreement across the entire software ecosystem.\n\n3. Specialized Ecosystem Platforms:\n- Zakeem Cortex AI: Private Beta with custom pilot agreements.\n- e-Legal & Justice Systems: Active Solution for private law firms and public justice ministries.\n- Zakeem Flow & Zakeem Vault: Strategic roadmap briefings and pilot scoping.\n\n4. Engineering Retainers & Stack Builder:\n- Architectural Forensic Audit: Starting from ₦2,000,000.\n- Dedicated Engineering Pod: Starting from ₦3,000,000 / month.\n- Build Your Stack: Modular customization with 20% multi-product bundle discount.\n- Annual Advantage: 20% pre-payment discount across all subscription plans.",
+      `### Available Training Programmes (${AUTHORITATIVE_TRAINING_COURSES.length} Authoritative Tracks)\n${buildTrainingCoursesList()}\n\n### Delivery Modes & Format\n- **Delivery Options:** Choose **Online** (live instructor-led cohorts) or **Onsite** during registration. (Onsite cohort venue/schedule arrangements are confirmed by the Admissions Desk upon review — we do not fabricate unscheduled dates.)\n- **Fees:** Specific cohort fees are shared by the Admissions Desk upon application review or enquiry; please contact admissions if you need a corporate/individual fee schedule.`,
     actions: [
-      { label: "View Complete Pricing Matrix", href: "/pricing" },
-      { label: "Contact Sales for Enterprise Quote", href: "/contact" },
+      { label: "Explore IT Training Courses", href: "/it-training" },
+      { label: "Apply for Training", href: "/training" },
+      { label: "Check Application Status", href: "/training/status" },
     ],
   },
   {
-    topic: "Engineering Services",
-    keywords: ["services", "custom software", "devops", "cloud", "sre", "consulting", "modernization", "architecture", "microservices"],
+    id: "course-wordpress-ai",
+    entity: "it-training",
+    topic: "Web Development Using WordPress and AI",
+    keywords: [
+      "wordpress",
+      "wordpress and ai",
+      "cms",
+      "woocommerce",
+      "elementor",
+      "build websites",
+    ],
+    phrases: [
+      "web development using wordpress and ai",
+      "wordpress training",
+      "wordpress course",
+    ],
     summary:
-      "Zakeem Solutions provides mission-critical enterprise engineering pods, legacy core decoupling, and sovereign cloud infrastructure.",
+      "**Web Development Using WordPress and AI** is an official Zakeem IT Training Academy programme focused on building modern business websites, e-commerce stores, and client portals rapidly with WordPress and AI tooling.",
     details:
-      "Engineering Practices:\n- Custom Software Engineering: High-concurrency Go, Rust, TypeScript, and Python systems.\n- Cloud Architecture & DevOps: Kubernetes orchestration, automated GitOps pipelines, multi-region redundancy.\n- Legacy Modernization: Strangler fig microservices migration and database re-architecting.\n- 24/7 SRE & Security: Sovereign zero-trust security and continuous compliance.",
+      "### What You Learn\n- WordPress architecture, theme customization, and responsive page-building workflows\n- AI-assisted copywriting, visual asset creation, SEO optimization, and workflow automation\n- Security hardening, performance tuning, backups, and live production deployment\n- Available in **Online** and **Onsite** modes with Certificate of Completion upon finishing programme requirements.",
     actions: [
-      { label: "Explore Engineering Services", href: "/services" },
-      { label: "Submit RFP Inquiry", href: "/contact" },
+      { label: "View Full Course Curriculum", href: "/it-training" },
+      { label: "Apply for WordPress & AI", href: "/training" },
     ],
   },
   {
-    topic: "Public Sector & Sovereign Systems",
-    keywords: ["government", "public sector", "citizen", "revenue", "ministry", "state", "sovereign", "identity", "biometric"],
+    id: "course-data-analysis",
+    entity: "it-training",
+    topic: "Data Analysis Training Programme",
+    keywords: [
+      "data analysis",
+      "data analytics",
+      "excel",
+      "sql",
+      "power bi",
+      "python data",
+      "dashboards",
+    ],
+    phrases: [
+      "data analysis training",
+      "data analysis programme",
+      "register for data analysis",
+      "data analysis course",
+    ],
     summary:
-      "We engineer sovereign, high-throughput digital public infrastructure for ministries, state revenue boards, and civil registries.",
+      "**Data Analysis** is an official Zakeem IT Training Academy programme teaching practical business data cleaning, analysis, visualization, and executive decision reporting.",
     details:
-      "Capabilities include biometric verification gates, automated regional tax and stamp duty collection rails, digital land registries, and inter-agency encrypted data fabrics with 100% on-premises data residency compliance.",
+      "### What You Learn\n- Data cleaning, spreadsheet modeling, and structured analytical workflows\n- Business intelligence dashboards, KPI reporting, and actionable insight communication\n- AI-assisted data exploration and productivity techniques\n\n### How to Register\nApply online at `/training` (available in **Online** and **Onsite** modes). You will provide your contact details, **Mobile Number**, preferred **Training Mode**, course selection (**Data Analysis**), and a **Passport Photograph** (JPEG, PNG, or WebP).",
     actions: [
-      { label: "Public Sector Solutions", href: "/solutions/government" },
-      { label: "Schedule Executive Briefing", href: "/contact" },
+      { label: "Apply for Data Analysis", href: "/training" },
+      { label: "View All Training Courses", href: "/it-training" },
+      { label: "Check Application Status", href: "/training/status" },
     ],
   },
   {
-    topic: "Careers & Open Positions",
-    keywords: ["career", "careers", "jobs", "hiring", "openings", "work", "apply", "engineer", "frontend", "backend", "fellowship", "salary"],
+    id: "training-admissions-student-id",
+    entity: "it-training",
+    topic: "Training Registration, Admissions & Student ID",
+    keywords: [
+      "apply",
+      "register",
+      "registration",
+      "admission",
+      "admissions",
+      "status",
+      "student id",
+      "passport",
+      "id card",
+      "mobile number",
+      "fully admitted",
+      "application status",
+    ],
+    phrases: [
+      "how do i apply",
+      "check my application status",
+      "student id",
+      "what do i need to register",
+      "admission status",
+    ],
     summary:
-      "We are actively recruiting world-class engineers, architects, and technical leaders for our offices in Lagos, Abuja, and Remote roles.",
+      "You can apply for Zakeem IT Training online at `/training` (or print/download the official PDF application form) and track your progress anytime at `/training/status`.",
     details:
-      "Open Roles Include:\n- Lead Distributed Systems Architect (Lagos / Hybrid)\n- Staff ERP Core Engineer (Abuja / Hybrid)\n- Senior Full-Stack Engineer (Remote / Nigeria)\n- Principal Security & Zero-Trust Architect (Lagos / Hybrid)\n- Enterprise Solutions Architect (Abuja / On-site)\n- Graduate Engineering Fellowship 2026 (Lagos & Abuja)\n\nBenefits include top-percentile Naira or USD-pegged comp, private executive healthcare, equity options, and continuous R&D grants.",
+      "### Registration Requirements\n- Applicant type (**Individual** or **Organization** cohort)\n- Full name, email address, and **Mobile Number** (Nigeria `+234` default + international numbers supported)\n- Selected course and preferred **Training Mode** (**Online** or **Onsite**)\n- **Passport Photograph** upload (JPEG, PNG, or WebP — stored privately for authorized admissions review only)\n\n### Admissions Lifecycle & Student ID\n1. **Submitted → In Review → Confirmed → Fully Admitted**\n2. Submitting an application does **not** automatically mean you are admitted; applications are reviewed by the Zakeem Admissions Desk.\n3. **Student ID (`ZIT-YYYY-00001`):** Generated by authorized administrators **only** once an applicant reaches the **Fully Admitted** stage. Student ID cards are valid for **1 calendar year** from the issue date.\n4. **Status Lookup:** Use your Application Reference (`ZIT-...`) and registered email at `/training/status`.",
     actions: [
-      { label: "Browse Open Job Roles", href: "/careers" },
-      { label: "Life & Culture at Zakeem", href: "/about" },
+      { label: "Open Training Application", href: "/training" },
+      { label: "Check Application Status", href: "/training/status" },
+      { label: "Explore Courses", href: "/it-training" },
     ],
   },
   {
-    topic: "Corporate Offices & Locations",
-    keywords: ["office", "location", "address", "lagos", "abuja", "where", "visit", "headquarters", "contact"],
+    id: "software-development",
+    entity: "software-dev",
+    topic: "Custom Software, Web Development & Process Automation",
+    keywords: [
+      "software development",
+      "custom software",
+      "custom application",
+      "custom erp",
+      "website",
+      "web development",
+      "build a website",
+      "automate",
+      "process automation",
+      "engineering services",
+      "cloud",
+      "cybersecurity",
+      "consulting",
+      "devops",
+    ],
+    phrases: [
+      "build a custom",
+      "develop a website",
+      "automate an existing business process",
+      "engineering services",
+      "custom business application",
+    ],
     summary:
-      "Zakeem Solutions operates corporate headquarters in Lagos and an executive sovereign systems facility in Abuja, Nigeria.",
+      "Yes — Zakeem Solutions delivers end-to-end **Custom Software Engineering**, **Web Development**, **Business Process Automation**, **Cloud Infrastructure**, **Cybersecurity**, and **Technology Consulting**.",
     details:
-      "Locations:\n- Lagos Corporate Headquarters:\n  Zakeem Innovation Tower, Level 14, Victoria Island, Lagos, Nigeria.\n\n- Abuja Public Sector & Sovereign Systems Lab:\n  Zakeem Federal Pavilion, Central Business District, Abuja, FCT, Nigeria.\n\nPhone: +234 806 3291 667\nEmail: info@zakeemsolutions.com / enterprise@zakeemsolutions.com",
+      `### Published Engineering & Advisory Services\n${buildServicesList()}\n\n### Engagement Models\n- **Architectural Forensic Audit:** Starting from **₦2,000,000**\n- **Dedicated Engineering Pod:** Starting from **₦3,000,000 / month**\n- **Turnkey Enterprise Modernization & Custom Builds:** Scoped to your exact requirements.\n\n*Need both a corporate website and an inventory/invoicing platform? We can pair **Zakeem Business Suite** with a bespoke web application engineered by our software team.*`,
     actions: [
-      { label: "View Office Details & Contact", href: "/contact" },
-      { label: "Book a Physical Consultation", href: "/contact" },
+      { label: "Software Engineering", href: "/services/software-development" },
+      { label: "All Services", href: "/services" },
+      { label: "Discuss Your Project", href: "/contact" },
     ],
   },
   {
-    topic: "Cortex AI & Machine Learning",
-    keywords: ["cortex", "ai", "machine learning", "automation", "intelligence", "llm", "predictive", "zakky"],
+    id: "ai-automation",
+    entity: "ai-automation",
+    topic: "AI & Automation Solutions",
+    keywords: [
+      "ai",
+      "artificial intelligence",
+      "automation",
+      "cortex",
+      "cortex ai",
+      "rag",
+      "llm",
+      "machine learning",
+      "agent",
+      "agents",
+      "document intelligence",
+    ],
+    phrases: [
+      "ai solutions",
+      "improve business operations",
+      "customised ai solution",
+      "customized ai solution",
+      "ai and automation",
+    ],
     summary:
-      "Zakeem Cortex AI is our autonomous document parsing, workflow intelligence, and predictive valuation system embedded across our software stack.",
+      "Zakeem Solutions builds practical **Enterprise AI & Automation** systems — from **Zakeem Cortex AI** (Private Beta) to bespoke RAG pipelines, workflow agents, and process automation.",
     details:
-      "Key features:\n- Natural language document reconciliation for land title deeds and bank statements\n- Automated anomaly detection for revenue collections and procurement\n- Zakky AI valuation models trained on localized demographic and cadastral trends.",
+      "### AI Capabilities\n- **AI & Automation Services:** Fine-tuned enterprise models, retrieval-augmented generation (RAG) over internal documents, and workflow automation.\n- **Zakeem Cortex AI (Private Beta):** Document cognition, multi-modal OCR, and exception triage for high-volume institutional workflows.\n- **ZakkyAI in Business Suite:** Read-only natural-language inventory and commercial analytics included in Growth & Enterprise plans.\n\nWe scope custom AI systems with strict data privacy and role-based access boundaries.",
     actions: [
-      { label: "Request Cortex AI Early Access", href: "/request-demo?product=cortex-ai" },
-      { label: "Explore Enterprise AI Solutions", href: "/solutions/enterprise" },
+      { label: "AI & Automation Services", href: "/services/ai-automation" },
+      { label: "Request AI Consultation", href: "/request-demo?product=cortex-ai" },
+      { label: "Contact Engineering", href: "/contact" },
     ],
   },
   {
-    topic: "e-Legal & Justice Systems",
-    keywords: ["legal", "court", "justice", "law firm", "case management", "dossier", "e-filing", "evidence vault", "statutory"],
+    id: "enterprise-solutions",
+    entity: "solutions",
+    topic: "Enterprise & Industry Solutions",
+    keywords: [
+      "solutions",
+      "industries",
+      "industry",
+      "sectors",
+      "government",
+      "public sector",
+      "e-legal",
+      "legal",
+      "justice",
+      "banking",
+      "finance",
+      "healthcare",
+      "energy",
+      "agriculture",
+    ],
+    phrases: [
+      "what industries does zakeem",
+      "e-legal",
+      "public sector",
+      "enterprise solutions",
+    ],
     summary:
-      "e-Legal & Justice Systems is an Active Solution engineered for private law firms, corporate legal teams, and public justice ministries.",
+      "Zakeem Solutions delivers tailored digital transformation frameworks across **11 core industry sectors**, including Enterprise Systems, Real Estate, Public Sector/Government, e-Legal & Justice, Finance, Healthcare, Energy, and Agriculture.",
     details:
-      "Key capabilities:\n- Matter & case dossier lifecycle tracking\n- Automated court e-filing & judicial registry interoperability\n- Cryptographic evidence chain-of-custody vaults\n- Trust accounting and statutory research assistants.",
+      `### Key Industry Solutions\n${buildSolutionsList()}\n\nAll enterprise deployments support strict security governance, Nigerian Naira (NGN) commercial structures, and cloud, private VPC, or sovereign on-premise hosting.`,
     actions: [
-      { label: "Explore Legal Solution", href: "/solutions/e-legal" },
-      { label: "Consult Legal Architect", href: "/contact?solution=e-legal" },
+      { label: "Explore All Solutions", href: "/solutions" },
+      { label: "View Industries", href: "/industries" },
+      { label: "e-Legal & Justice", href: "/solutions/e-legal" },
     ],
   },
   {
-    topic: "Zakeem Flow & Zakeem Vault",
-    keywords: ["flow", "vault", "procurement", "supply chain", "treasury", "settlement", "fx hedging", "invoice matching"],
+    id: "request-demo",
+    entity: "demo",
+    topic: "Request a Demo & Technical Walkthrough",
+    keywords: [
+      "demo",
+      "walkthrough",
+      "book",
+      "schedule",
+      "appointment",
+      "consultation",
+      "live demonstration",
+    ],
+    phrases: [
+      "request a demo",
+      "schedule a walkthrough",
+      "book a demo",
+      "what happens during a technical walkthrough",
+    ],
     summary:
-      "Zakeem Flow (B2B Procurement) and Zakeem Vault (Enterprise Treasury & Settlement) are currently In Development on our institutional product roadmap.",
+      "You can book a confidential **Technical Walkthrough / Product Demo** directly at `/request-demo` with real-time West Africa Time (WAT) slot availability.",
     details:
-      "Zakeem Flow automates 3-way invoice matching and transparent supplier compliance.\nZakeem Vault provides high-throughput multi-currency treasury and automated settlement rails with bank-grade HSM encryption.\nBoth are available for roadmap briefings and architecture scoping.",
+      "### What to Expect\n- Select your primary interest (**Zakeem Business Suite**, **Zakeem Realty ERP**, **Cortex AI**, or custom engineering).\n- Pick an available date and time slot (double-booking protected).\n- Meet with a Lead Solutions Architect for a tailored demonstration, architecture/security review, and deployment scoping.\n\n*Note: I cannot submit the booking form on your behalf — please use the button below to choose your preferred slot.*",
     actions: [
-      { label: "Join Flow Roadmap Briefing", href: "/contact?product=flow-procure&type=roadmap-briefing" },
-      { label: "Request Vault Strategic Brief", href: "/contact?product=vault-pay&type=strategic-brief" },
+      { label: "Schedule Business Suite Demo", href: "/request-demo?product=business-suite" },
+      { label: "Open Demo Scheduler", href: "/request-demo" },
     ],
   },
   {
-    topic: "Zakeem Events Booking",
-    keywords: ["events", "event", "booking", "venue", "reservation", "conference", "banquet", "hall", "ticketing", "calendar"],
-    summary:
-      "Zakeem Events Booking is an Available enterprise operations platform engineered for multi-venue reservations, hall scheduling, and automated attendee check-in.",
-    details:
-      "Key capabilities include:\n- Real-time venue availability and conflict-free multi-hall reservation calendars\n- Automated booking deposits, milestone invoice schedules, and digital payment receipts\n- QR-code digital ticket generation and rapid scanner-based door access\n- Dynamic package customization for corporate conferences, banquets, and recurring civic assemblies\n\nCurrent Lifecycle: Available. Production enterprise deployments available for hospitality groups and event centers.",
-    actions: [
-      { label: "Explore Events Booking", href: "/products/events-booking" },
-      { label: "Request Live Demo", href: "/request-demo?product=events-booking" },
+    id: "contact-feedback-careers",
+    entity: "contact",
+    topic: "Contact, Support, Feedback & Careers",
+    keywords: [
+      "contact",
+      "email",
+      "phone",
+      "call",
+      "office",
+      "offices",
+      "lagos",
+      "abuja",
+      "address",
+      "support",
+      "feedback",
+      "careers",
+      "jobs",
+      "hiring",
+      "openings",
+      "fellowship",
     ],
-  },
-  {
-    topic: "Zakeem Forecourt",
-    keywords: ["forecourt", "petroleum", "fuel", "pump", "wet-stock", "shift", "tank", "dip-stick", "filling station", "retail oil"],
-    summary:
-      "Zakeem Forecourt is an Available operations management platform engineered for independent downstream petroleum retail networks and station forecourts.",
-    details:
-      "Key capabilities include:\n- Pump meter logging, pump attendant shift handovers, and cash-to-meter reconciliation\n- Underground storage tank (UST) wet-stock dip-stick tracking and variance discrepancy alerting\n- Multi-station centralized oversight with per-nozzle sales velocity reporting\n- Offline-resilient transaction capture with automatic cloud synchronization\n\nCurrent Lifecycle: Available. Production deployments available for petroleum retail operators.",
-    actions: [
-      { label: "Explore Forecourt Platform", href: "/products/forecourt" },
-      { label: "Request Platform Demo", href: "/request-demo?product=forecourt" },
+    phrases: [
+      "how can i contact",
+      "submit website feedback",
+      "open career roles",
+      "offices located",
+      "phone number",
     ],
-  },
-  {
-    topic: "Zakeem Performance",
-    keywords: ["performance", "kpi", "scorecard", "mandate", "parastatal", "government", "appraisal", "institutional", "civil service"],
     summary:
-      "Zakeem Performance is a Beta institutional performance management and KPI scorecard platform engineered for government organizations and private parastatals.",
+      "You can reach Zakeem Solutions via our online Contact desk (`/contact`), the floating **Feedback** widget on the right edge of the website, email, or phone.",
     details:
-      "Key capabilities include:\n- Multi-tiered organizational scorecard hierarchies with weighted KPI cascading\n- Evidence-backed milestone submissions with immutable multi-level review and sign-off workflows\n- Executive and ministerial dashboards tracking mandate delivery and project execution\n- Sovereign role-based permission tiers supporting government organizations, ministries, and private parastatals\n\nCurrent Lifecycle: Beta. Structured deployments available for government organizations and private parastatals.",
+      "### Direct Contact Channels\n- **Email:** `info@zakeemsolutions.com` (General & Feedback) • `sales@zakeemsolutions.com` (Commercial) • `support@zakeemsolutions.com` (Support) • `admissions@zakeemsolutions.com` (IT Training)\n- **Phone:** `+234 806 3291 667`\n- **Offices:** Lagos (Victoria Island) and Abuja (Central Business District), Nigeria.\n- **Website Feedback:** Click the **Feedback** tab on the right edge of any page to send categorised feedback directly to `info@zakeemsolutions.com` with an automatic acknowledgement.\n- **Careers:** Explore current engineering, architecture, and fellowship openings on `/careers`.",
     actions: [
-      { label: "Explore Performance Solution", href: "/products/performance" },
-      { label: "Request Beta Briefing", href: "/request-demo?product=performance" },
-    ],
-  },
-  {
-    topic: "Zakeem Smart Attendance",
-    keywords: ["attendance", "smart attendance", "roster", "geofence", "clock-in", "workforce", "presence", "shift", "timesheet"],
-    summary:
-      "Zakeem Smart Attendance is an Available workforce operations system delivering location-aware attendance verification and shift rostering.",
-    details:
-      "Key capabilities include:\n- Precision GPS geofencing and localized verification beacons to eliminate proxy clock-ins\n- Dynamic multi-shift rostering, rotational schedules, and overtime calculation\n- Automated exception tracking for tardiness, early exits, and unexcused absences\n- Seamless export and automated synchronization into enterprise payroll and HR workflows\n\nCurrent Lifecycle: Available. Production deployments available for institutional and field workforces.",
-    actions: [
-      { label: "Explore Smart Attendance", href: "/products/smart-attendance" },
-      { label: "Request Workforce Demo", href: "/request-demo?product=smart-attendance" },
-    ],
-  },
-  {
-    topic: "Zakeem AI Automated HR",
-    keywords: ["hr", "human resources", "payroll", "employee", "onboarding", "leave", "statutory", "pension", "tax deduction", "automated hr"],
-    summary:
-      "Zakeem AI Automated HR is a Beta AI & intelligence platform combining employee lifecycle management, document intelligence, and compliance-ready payroll workflows.",
-    details:
-      "Key capabilities include:\n- AI-assisted employee onboarding, credential ingestion, and automated personnel dossier filing\n- Automated payroll calculation with statutory tax brackets (PAYE, Pension, NHF), deductions, and direct pay slip generation\n- Self-service leave request administration, balance tracking, and approval hierarchies\n- Continuous workforce analytics, turnover risk signals, and policy compliance verification\n\nCurrent Lifecycle: Beta. Beta access available for enterprise HR and finance teams.",
-    actions: [
-      { label: "Explore AI HR Platform", href: "/products/ai-automated-hr" },
-      { label: "Request Beta Access", href: "/request-demo?product=ai-automated-hr" },
-    ],
-  },
-  {
-    topic: "Zakeem Feedback",
-    keywords: ["feedback", "survey", "nps", "csat", "sentiment", "kiosk", "stakeholder", "customer satisfaction", "incident report"],
-    summary:
-      "Zakeem Feedback is an Available operations platform for multi-channel stakeholder surveys, on-premise kiosk feedback, and automated sentiment scoring.",
-    details:
-      "Key capabilities include:\n- Multi-channel capture via QR kiosks, web prompts, SMS dispatch, and branded portal links\n- Natural language sentiment scoring and automated topic categorization for executive visibility\n- Automated escalation triggers transforming negative feedback into tracked operational tickets\n- Closed-loop stakeholder resolution tracking with satisfaction verification workflows\n\nCurrent Lifecycle: Available. Production deployments available for customer service, hospitality, and civic operations.",
-    actions: [
-      { label: "Explore Feedback Platform", href: "/products/feedback" },
-      { label: "Request Feedback Demo", href: "/request-demo?product=feedback" },
-    ],
-  },
-  {
-    topic: "Zakeem Secure Messaging",
-    keywords: ["messaging", "secure messaging", "chat", "secure", "communication", "confidential", "broadcast", "sovereign chat", "audit trail"],
-    summary:
-      "Zakeem Secure Messaging is an In Development infrastructure platform engineered for sovereign, high-assurance organizational communications and audit compliance.",
-    details:
-      "Key capabilities include:\n- End-to-end encrypted departmental chat channels, executive groups, and emergency broadcast alerts\n- Sovereign cryptographic key governance with organization-owned keys and strict data residency\n- Granular administrative audit retention policies, statutory legal holds, and immutable export logs\n- Zero third-party telemetry, self-hosted deployment options, and strict access boundaries\n\nCurrent Lifecycle: In Development. Architecture briefings available for security-conscious enterprises and government bodies.",
-    actions: [
-      { label: "Explore Secure Messaging", href: "/products/secure-messaging" },
-      { label: "Request Architecture Briefing", href: "/contact?product=secure-messaging&type=security-briefing" },
+      { label: "Contact Zakeem Solutions", href: "/contact" },
+      { label: "Support Center", href: "/support" },
+      { label: "Browse Careers", href: "/careers" },
     ],
   },
 ];
-

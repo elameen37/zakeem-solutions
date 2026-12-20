@@ -43,7 +43,7 @@ export const MAIN_NAVIGATION: NavItem[] = [
         href: "/solutions/real-estate",
         description: "Property sales, land parcel subdivision, and asset automation.",
         icon: "Home",
-        badge: "Flagship"
+        badge: "Available"
       },
       {
         label: "Banking & Financial Services",

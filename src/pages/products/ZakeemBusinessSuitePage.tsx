@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import {
   Boxes,
   Receipt,
+  Warehouse,
+  ShoppingCart,
   Factory,
   UtensilsCrossed,
   Shirt,
@@ -68,29 +70,75 @@ const SUITE_MODULES: SuiteModule[] = [
   {
     id: "invoicing-pos",
     number: "02",
-    title: "Invoicing, Sales & Point of Sale (POS)",
+    title: "Sales, Invoicing & Point of Sale (POS)",
     availability: "Core Module",
     icon: Receipt,
     problem:
-      "Manual receipt books and disconnected billing tools slow down checkout and make unpaid customer balances hard to track.",
+      "Manual receipt books, fragmented sales orders, and disconnected billing tools slow down checkout and make unpaid customer balances hard to track.",
     summary:
-      "Combine fast counter Point of Sale (POS) checkout with structured B2B invoicing, NGN-first currency support, configurable tax/VAT fields, and receivables tracking.",
+      "Combine sales orders, fulfillments, customer directories, fast counter Point of Sale (POS) checkout, NGN-first invoicing, and payments/collections tracking.",
     capabilities: [
-      "Streamlined Point of Sale (POS) counter sales linked to item availability",
+      "Sales orders, order fulfillments, and centralized customer directory",
+      "Streamlined Point of Sale (POS) checkout and cash register shift management",
       "Professional numbered invoices with line items, discounts, and configurable tax/VAT fields",
-      "Receivables tracking across paid, partially paid, unpaid, and overdue states",
-      "Customer profiles consolidating invoice history and payment records",
+      "Payments & collections ledger across paid, partially paid, unpaid, and overdue states",
     ],
     visualTag: "Illustrative Sales & POS Flow",
     visualRows: [
       { label: "Sample Invoice", value: "INV-2026-00124 • NGN" },
-      { label: "Channels", value: "Retail POS + Corporate Invoicing" },
-      { label: "Payment Ledger", value: "Paid / Partial / Unpaid Status" },
+      { label: "Channels", value: "Sales Orders, POS & Invoicing" },
+      { label: "Collections", value: "Paid / Partial / Unpaid Ledger" },
+    ],
+  },
+  {
+    id: "warehouse-ops",
+    number: "03",
+    title: "Warehouse & Operations",
+    availability: "Core Module",
+    icon: Warehouse,
+    problem:
+      "Managing stock across multiple depots, stores, and warehouses without transfer controls or batch visibility leads to shrinkage and expiry losses.",
+    summary:
+      "Operate multi-warehouse networks with inter-warehouse transfers, cycle stock counts, authorized stock adjustments, and FEFO batch & expiry governance.",
+    capabilities: [
+      "Multi-warehouse network tracking with real-time per-location stock availability",
+      "Inter-warehouse transfer orders with dispatch and receiving verification",
+      "Structured stock counts, variance reconciliation, and stock adjustment workflows",
+      "FEFO batch & expiry control with lot tracking and expiry alert visibility",
+    ],
+    visualTag: "Illustrative Warehouse Operations",
+    visualRows: [
+      { label: "Network", value: "Warehouses, Depots & Branches" },
+      { label: "Control", value: "Transfers, Counts & Adjustments" },
+      { label: "Compliance", value: "FEFO Batch & Expiry Tracking" },
+    ],
+  },
+  {
+    id: "purchase-supply-chain",
+    number: "04",
+    title: "Purchase & Supply Chain",
+    availability: "Core Module",
+    icon: ShoppingCart,
+    problem:
+      "Unstructured purchasing, untracked supplier bills, and scattered expense receipts obscure true landed costs and vendor balances.",
+    summary:
+      "Manage end-to-end procurement with purchase orders, goods receipts, supplier bills, operating expenses, and a centralized supplier directory.",
+    capabilities: [
+      "Purchase order creation linked directly to warehouse goods receipt",
+      "Supplier directory tracking vendor history, lead times, and payable balances",
+      "Supplier bill recording and payment settlement tracking",
+      "Operating expense tracking and categorization across business units",
+    ],
+    visualTag: "Illustrative Supply Chain Flow",
+    visualRows: [
+      { label: "Procurement", value: "Purchase Orders & Goods Receipt" },
+      { label: "Payables", value: "Supplier Bills & Directory" },
+      { label: "Expenses", value: "Operating Spend Tracking" },
     ],
   },
   {
     id: "manufacturing",
-    number: "03",
+    number: "05",
     title: "Manufacturing Management",
     availability: "Industry Module",
     icon: Factory,
@@ -113,7 +161,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "restaurant",
-    number: "04",
+    number: "06",
     title: "Restaurant Management",
     availability: "Industry Module",
     icon: UtensilsCrossed,
@@ -136,7 +184,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "fashion",
-    number: "05",
+    number: "07",
     title: "Fashion Business Management (Design & Tailoring)",
     availability: "Industry Module",
     icon: Shirt,
@@ -159,8 +207,8 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "reporting",
-    number: "06",
-    title: "Business Reporting & Analytics",
+    number: "08",
+    title: "Reports & Analytics (Business Reporting)",
     availability: "Core Module",
     icon: BarChart3,
     problem:
@@ -182,7 +230,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "zakkyai",
-    number: "07",
+    number: "09",
     title: "ZakkyAI Business Intelligence & Assistance",
     availability: "Assisted Intelligence & Roadmap",
     icon: Sparkles,
@@ -205,7 +253,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "org-rbac",
-    number: "08",
+    number: "10",
     title: "Organization, Branch, Multi-User & Role-Based Access",
     availability: "Platform Foundation",
     icon: Building2,
@@ -379,7 +427,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
                 <div>
-                  <p className="text-lg sm:text-xl font-bold text-white">10 Modules</p>
+                  <p className="text-lg sm:text-xl font-bold text-white">10+ Modules</p>
                   <p className="text-[11px] font-mono text-slate-400">Unified Architecture</p>
                 </div>
                 <div>
@@ -560,9 +608,9 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 max-w-7xl">
           <SectionHeader
             badge="Platform Modules"
-            title="Ten Core Capabilities."
+            title="10+ Integrated Modules."
             highlightedWord="One Cohesive Suite."
-            description="Every module in Zakeem Business Suite is structured around real operational problems — with transparent positioning across core modules, industry workflows, and ZakkyAI assistance."
+            description="Every module in Zakeem Business Suite is structured around real operational problems — spanning sales, warehouse & operations, purchase & supply chain, reports & analytics, industry modules, and ZakkyAI assistance."
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-10">

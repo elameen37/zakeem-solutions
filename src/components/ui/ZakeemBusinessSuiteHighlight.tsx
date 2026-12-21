@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import {
   Boxes,
   Receipt,
+  Warehouse,
+  ShoppingCart,
   Factory,
   UtensilsCrossed,
   Shirt,
@@ -18,7 +20,9 @@ import { cn } from "@/lib/utils";
 
 type ModuleKey =
   | "inventory"
-  | "pos"
+  | "sales"
+  | "warehouse"
+  | "purchasing"
   | "manufacturing"
   | "restaurant"
   | "fashion"
@@ -28,11 +32,13 @@ type ModuleKey =
 
 const MODULE_TABS: { id: ModuleKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "inventory", label: "Inventory", icon: Boxes },
-  { id: "pos", label: "Invoicing & POS", icon: Receipt },
+  { id: "sales", label: "Sales & POS", icon: Receipt },
+  { id: "warehouse", label: "Warehouse & Ops", icon: Warehouse },
+  { id: "purchasing", label: "Purchase & Supply", icon: ShoppingCart },
   { id: "manufacturing", label: "Manufacturing", icon: Factory },
   { id: "restaurant", label: "Restaurants", icon: UtensilsCrossed },
   { id: "fashion", label: "Fashion & Tailoring", icon: Shirt },
-  { id: "analytics", label: "Reporting", icon: BarChart3 },
+  { id: "analytics", label: "Reports & Analytics", icon: BarChart3 },
   { id: "organization", label: "Branches & RBAC", icon: Building2 },
   { id: "zakkyai", label: "ZakkyAI", icon: Sparkles },
 ];
@@ -68,23 +74,61 @@ const MODULE_CONTENT: Record<
       { label: "Alerting", value: "Reorder Level Triggers" },
     ],
   },
-  pos: {
+  sales: {
     badge: "Core Module",
-    headline: "Invoicing, Sales & Point of Sale (POS)",
-    tagline: "Fast counter checkout, professional invoices, and receivables tracking",
+    headline: "Sales, Invoicing & Point of Sale (POS)",
+    tagline: "Sales orders, fulfillments, counter POS, professional invoices, and collections",
     description:
-      "Connect front-counter POS sales and B2B invoicing directly to stock records. Generate NGN-first professional invoices, track paid/partial/unpaid balances, and maintain customer history.",
+      "Connect sales orders, customer directories, front-counter POS checkout, and B2B invoicing directly to live stock. Issue NGN-first professional invoices, track paid/partial/unpaid collections, and manage fulfillments cleanly.",
     capabilities: [
-      "Streamlined Point of Sale (POS) checkout for retail and counter teams",
+      "Sales orders, order fulfillments, and customer directory management",
+      "Streamlined Point of Sale (POS) checkout and cash register shifts",
       "Professional numbered invoices with configurable tax and VAT fields",
-      "Payment status tracking across paid, partially paid, unpaid, and overdue",
-      "Customer profiles with linked invoice and payment history",
+      "Payments & collections tracking across paid, partially paid, and overdue balances",
     ],
     summaryLabel: "Illustrative Sales & POS Flow",
     summaryItems: [
-      { label: "Checkout Modes", value: "Counter POS + B2B Invoice" },
+      { label: "Commercial Flow", value: "Orders, Fulfillments & POS" },
       { label: "Currency Support", value: "NGN-First (Optional USD)" },
-      { label: "Receivables", value: "Partial & Full Ledger" },
+      { label: "Collections", value: "Invoices & Payment Ledger" },
+    ],
+  },
+  warehouse: {
+    badge: "Core Module",
+    headline: "Warehouse & Operations Control",
+    tagline: "Multi-warehouse transfers, stock counts, adjustments, and FEFO batch tracking",
+    description:
+      "Coordinate stock across central warehouses, regional depots, and retail outlets. Execute inter-warehouse transfers, run cycle stock counts, track FEFO lot/expiry batches, and maintain a clean stock ledger.",
+    capabilities: [
+      "Multi-warehouse directory with per-location stock balances and reservations",
+      "Inter-warehouse transfer orders with dispatch and receipt verification",
+      "Physical stock counts, variance reconciliation, and authorized adjustments",
+      "FEFO batch & expiry governance with automated expiry alert visibility",
+    ],
+    summaryLabel: "Illustrative Warehouse Network",
+    summaryItems: [
+      { label: "Locations", value: "Warehouses, Depots & Stores" },
+      { label: "Movements", value: "Transfers, Counts & Ledger" },
+      { label: "Governance", value: "FEFO Batch & Expiry Control" },
+    ],
+  },
+  purchasing: {
+    badge: "Core Module",
+    headline: "Purchase & Supply Chain Management",
+    tagline: "Purchase orders, goods receipts, supplier bills, and operating expenses",
+    description:
+      "Keep procurement and vendor payables organized from requisition to settlement. Raise purchase orders, receive goods into warehouses, record supplier bills, track operating expenses, and manage supplier directories.",
+    capabilities: [
+      "Purchase orders linked directly to goods receipt and warehouse stock-in",
+      "Supplier directory with purchase history, pricing, and payable balances",
+      "Supplier bill tracking and settlement status visibility",
+      "Operating expense recording and categorization across branches",
+    ],
+    summaryLabel: "Illustrative Procurement Flow",
+    summaryItems: [
+      { label: "Ordering", value: "POs & Goods Receipts" },
+      { label: "Payables", value: "Supplier Bills & Balances" },
+      { label: "Spend Control", value: "Operating Expenses Ledger" },
     ],
   },
   manufacturing: {
@@ -146,21 +190,21 @@ const MODULE_CONTENT: Record<
   },
   analytics: {
     badge: "Platform Intelligence",
-    headline: "Business Reporting & Operational Analytics",
-    tagline: "Clear operational visibility across sales, stock, and receivables",
+    headline: "Reports & Analytics Suite",
+    tagline: "Executive operational visibility across sales, stock valuation, payables, and receivables",
     description:
-      "Replace manual end-of-week spreadsheet compilation with structured operational views covering sales summaries, inventory valuation, outstanding receivables, and low-stock items.",
+      "Replace manual end-of-week spreadsheet compilation with structured executive reports covering sales trends, inventory valuation, outstanding receivables, supplier spend, and CSV management exports.",
     capabilities: [
-      "Sales performance summaries by period, branch, and product category",
-      "Inventory valuation and stock-aging visibility",
-      "Outstanding receivables and customer balance summaries",
-      "Low-stock and top-selling item operational lists",
+      "Sales performance reports by period, branch, and product category",
+      "Inventory valuation, movement summaries, and stock-aging visibility",
+      "Outstanding customer receivables and supplier payable summaries",
+      "Low-stock reorder reports and CSV management exports",
     ],
-    summaryLabel: "Illustrative Executive Views",
+    summaryLabel: "Illustrative Reports & Analytics",
     summaryItems: [
-      { label: "Financial View", value: "Sales & Receivables" },
-      { label: "Stock View", value: "Valuation & Reorder List" },
-      { label: "Scope", value: "Branch & Consolidated" },
+      { label: "Commercial View", value: "Sales, Receivables & Spend" },
+      { label: "Stock View", value: "Valuation & Reorder Reports" },
+      { label: "Exports", value: "Executive & CSV Suites" },
     ],
   },
   organization: {
@@ -223,7 +267,7 @@ export const ZakeemBusinessSuiteHighlight: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <Badge variant="neon">Flagship Starter Platform</Badge>
               <span className="text-xs font-mono text-slate-300">
-                10 Integrated Business Modules
+                10+ Integrated Business Modules
               </span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">

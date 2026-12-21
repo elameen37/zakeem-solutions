@@ -59,12 +59,14 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     targetAudience:
       "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and apparel brands, and multi-branch SMEs.",
     capabilities: [
-      "Inventory Management & Multi-Location Stock Control",
-      "Invoicing, Sales & Point of Sale (POS) Workflows",
+      "Inventory Management & SKU Catalog Control",
+      "Sales, Invoicing, Fulfillments & Point of Sale (POS)",
+      "Warehouse & Operations (Multi-Warehouse, Transfers, Counts & FEFO)",
+      "Purchase & Supply Chain (POs, Goods Receipts, Supplier Bills & Expenses)",
       "Manufacturing Management & Production Tracking",
       "Restaurant Management & Order Operations",
       "Fashion Business Management (Measurements, Styles, Fabric Photos & Delivery Dates)",
-      "Business Reporting, Valuation & Operational Analytics",
+      "Reports & Analytics (Valuation, Sales, Receivables & CSV Exports)",
       "Multi-User, Role-Based Access & Branch Management",
       "ZakkyAI Business Intelligence & Assisted Workflows",
     ],
@@ -79,7 +81,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     ctaText: "Explore Zakeem Business Suite",
     ctaDestination: "/products/business-suite",
     stats: [
-      { label: "Core Modules", value: "10" },
+      { label: "Core Modules", value: "10+" },
       { label: "Operations", value: "Multi-Branch" },
       { label: "Currency", value: "NGN / USD" },
     ],

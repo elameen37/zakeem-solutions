@@ -22,7 +22,14 @@ import {
   Trash2,
   MapPin,
   Monitor,
+  Copy,
+  Landmark,
+  Mail,
 } from "lucide-react";
+import {
+  TRAINING_PAYMENT_ACCOUNTS,
+  TRAINING_PAYMENT_INSTRUCTIONS,
+} from "@/data/trainingPaymentAccounts";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -116,6 +123,33 @@ export const TrainingPage: React.FC = () => {
 
   // Step 5: Acknowledgement
   const [acknowledgementAccepted, setAcknowledgementAccepted] = useState(false);
+  const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null);
+
+  const handleCopyAccountNumber = async (accountId: string, accountNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setCopiedAccountId(accountId);
+      setTimeout(() => {
+        setCopiedAccountId((prev) => (prev === accountId ? null : prev));
+      }, 2200);
+    } catch {
+      // Fallback copy via temporary input
+      try {
+        const el = document.createElement("textarea");
+        el.value = accountNumber;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+        setCopiedAccountId(accountId);
+        setTimeout(() => {
+          setCopiedAccountId((prev) => (prev === accountId ? null : prev));
+        }, 2200);
+      } catch {
+        // Ignore clipboard unavailability
+      }
+    }
+  };
   const [honeypot, setHoneypot] = useState("");
 
   // State & Feedback
@@ -1126,6 +1160,92 @@ export const TrainingPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* PAYMENT ACCOUNT DETAILS & INSTRUCTIONS */}
+                  <div className="space-y-3 pt-2 border-t border-white/10">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider">
+                        <Landmark className="w-4 h-4 text-[#e57804]" />
+                        <span>Payment Account Details & Instructions</span>
+                      </label>
+                      <span className="text-[10px] font-mono text-amber-300">
+                        NGN Bank Transfer
+                      </span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#06152b] border border-[#e57804]/30 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {TRAINING_PAYMENT_ACCOUNTS.map((account) => {
+                          const isCopied = copiedAccountId === account.id;
+                          return (
+                            <div
+                              key={account.id}
+                              className="p-3 rounded-xl bg-[#081c38] border border-white/10 flex flex-col justify-between gap-2.5"
+                            >
+                              <div>
+                                <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold">
+                                  {account.bankName}
+                                </div>
+                                <div className="text-xs text-slate-200 font-medium mt-0.5">
+                                  {account.accountName}
+                                </div>
+                                <div className="text-sm font-mono font-extrabold text-white tracking-wider mt-1">
+                                  {account.accountNumber}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyAccountNumber(account.id, account.accountNumber)
+                                }
+                                aria-label={`Copy ${account.bankName} account number ${account.accountNumber}`}
+                                className={cn(
+                                  "w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer",
+                                  isCopied
+                                    ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
+                                    : "bg-white/5 hover:bg-[#e57804]/20 border-white/15 hover:border-[#e57804]/50 text-slate-200 hover:text-white"
+                                )}
+                              >
+                                {isCopied ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3.5 h-3.5 text-[#e57804]" />
+                                    <span>Copy Number</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="pt-2.5 border-t border-white/10 flex items-start gap-2 text-xs text-slate-300 leading-relaxed">
+                        <Mail className="w-4 h-4 text-[#e57804] shrink-0 mt-0.5" />
+                        <div>
+                          <strong className="text-white">Payment Confirmation:</strong>{" "}
+                          {TRAINING_PAYMENT_INSTRUCTIONS.receiptNote}{" "}
+                          WhatsApp:{" "}
+                          <a
+                            href={TRAINING_PAYMENT_INSTRUCTIONS.whatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-amber-300 hover:underline font-mono font-semibold"
+                          >
+                            {TRAINING_PAYMENT_INSTRUCTIONS.whatsappDisplay}
+                          </a>{" "}
+                          or Email:{" "}
+                          <span className="text-amber-300 font-mono">
+                            {TRAINING_PAYMENT_INSTRUCTIONS.emails.join(" / ")}
+                          </span>
+                          .
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* STEP 5: ACKNOWLEDGEMENT & AGREEMENT */}
                   <div className="space-y-3 pt-2 border-t border-white/10">
                     <label className="block text-xs font-bold text-white uppercase tracking-wider">
@@ -1389,6 +1509,35 @@ export const TrainingPage: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* PAYMENT ACCOUNT DETAILS & INSTRUCTIONS (HARDCOPY) */}
+        <div className="border border-slate-300 rounded-lg p-3.5 space-y-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+            Official Payment Account Details & Instructions
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-xs pt-1">
+            {TRAINING_PAYMENT_ACCOUNTS.map((account) => (
+              <div
+                key={account.id}
+                className="border border-slate-200 rounded-md p-2 bg-slate-50"
+              >
+                <div className="font-bold text-slate-900 uppercase text-[11px]">
+                  {account.bankName}
+                </div>
+                <div className="text-slate-700 text-[11px]">{account.accountName}</div>
+                <div className="font-mono font-bold text-slate-950 text-xs mt-0.5">
+                  {account.accountNumber}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="text-[11px] text-slate-700 pt-1 border-t border-slate-100">
+            <strong>Payment Receipt Instruction:</strong>{" "}
+            {TRAINING_PAYMENT_INSTRUCTIONS.receiptNote} WhatsApp:{" "}
+            <strong>{TRAINING_PAYMENT_INSTRUCTIONS.whatsappDisplay}</strong> | Email:{" "}
+            <strong>{TRAINING_PAYMENT_INSTRUCTIONS.emails.join(" / ")}</strong>
           </div>
         </div>
 

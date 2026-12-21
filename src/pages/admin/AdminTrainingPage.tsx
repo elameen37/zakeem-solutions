@@ -31,6 +31,7 @@ import {
   Award,
   UserPlus,
   Link2,
+  Receipt,
 } from "lucide-react";
 import { SEO } from "@/components/seo/SEO";
 import { Badge } from "@/components/ui/Badge";
@@ -38,6 +39,10 @@ import { Button } from "@/components/ui/Button";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { StudentIDCardModal } from "@/components/training/StudentIDCardModal";
+import {
+  TrainingPaymentDocumentModal,
+  TrainingPaymentRecordSummary,
+} from "@/components/training/TrainingPaymentDocumentModal";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -113,6 +118,33 @@ export const AdminTrainingPage: React.FC = () => {
   // Student ID & Card State
   const [isGeneratingStudentId, setIsGeneratingStudentId] = useState(false);
   const [showStudentIdCardModal, setShowStudentIdCardModal] = useState(false);
+  const [paymentModalApp, setPaymentModalApp] = useState<TrainingApplicationRecord | null>(null);
+  const [paymentDocsByRef, setPaymentDocsByRef] = useState<
+    Record<string, TrainingPaymentRecordSummary>
+  >(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem("zakeem_admin_training_payment_docs_v1");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handlePaymentDocGenerated = (
+    appRef: string,
+    summary: TrainingPaymentRecordSummary
+  ) => {
+    setPaymentDocsByRef((prev) => {
+      const next = { ...prev, [appRef]: summary };
+      try {
+        window.localStorage.setItem("zakeem_admin_training_payment_docs_v1", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // CRM Contact & Decision-Maker Linking State
   const [crmCandidates, setCrmCandidates] = useState<TrainingCrmCandidateMatch[]>([]);
@@ -909,6 +941,7 @@ export const AdminTrainingPage: React.FC = () => {
                       <th className="py-3.5 px-4 font-semibold">Course</th>
                       <th className="py-3.5 px-4 font-semibold">Schedule</th>
                       <th className="py-3.5 px-4 font-semibold">Status</th>
+                      <th className="py-3.5 px-4 font-semibold">Payment / Receipt</th>
                       <th className="py-3.5 px-4 font-semibold">CRM</th>
                       <th className="py-3.5 px-4 font-semibold text-right">Action</th>
                     </tr>
@@ -999,6 +1032,40 @@ export const AdminTrainingPage: React.FC = () => {
                           {/* Status */}
                           <td className="py-3.5 px-4">
                             {renderStatusBadge(app.status)}
+                          </td>
+
+                          {/* Payment / Receipt Auto-Generator */}
+                          <td className="py-3.5 px-4">
+                            {(() => {
+                              const existingDoc = paymentDocsByRef[app.applicationReference];
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPaymentModalApp(app);
+                                  }}
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold border transition-colors cursor-pointer whitespace-nowrap",
+                                    existingDoc?.paymentType === "full"
+                                      ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25"
+                                      : existingDoc?.paymentType === "part"
+                                      ? "bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25"
+                                      : "bg-[#e57804]/10 border-[#e57804]/30 text-[#e57804] hover:bg-[#e57804]/20"
+                                  )}
+                                  title="Record payment and generate PAID Receipt or Part-Payment Invoice"
+                                >
+                                  <Receipt className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {existingDoc?.paymentType === "full"
+                                      ? "PAID Receipt"
+                                      : existingDoc?.paymentType === "part"
+                                      ? "Part Invoice"
+                                      : "Issue Receipt"}
+                                  </span>
+                                </button>
+                              );
+                            })()}
                           </td>
 
                           {/* CRM */}
@@ -1662,6 +1729,22 @@ export const AdminTrainingPage: React.FC = () => {
 
             {/* Drawer Footer Actions */}
             <div className="p-5 border-t border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-[#081c38]/60 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPaymentModalApp(selectedApp)}
+                  className="font-mono text-xs border-[#e57804]/40 text-[#e57804] hover:bg-[#e57804]/10"
+                  leftIcon={<Receipt className="w-3.5 h-3.5" />}
+                >
+                  {paymentDocsByRef[selectedApp.applicationReference]?.paymentType === "full"
+                    ? "View PAID Receipt"
+                    : paymentDocsByRef[selectedApp.applicationReference]?.paymentType === "part"
+                    ? "View Part Invoice"
+                    : "Issue Receipt / Invoice"}
+                </Button>
+              </div>
               <div className="text-xs font-mono text-slate-400">
                 Ref: {selectedApp.applicationReference}
               </div>
@@ -1740,6 +1823,18 @@ export const AdminTrainingPage: React.FC = () => {
             onClose={() => setShowStudentIdCardModal(false)}
           />
         )}
+
+      {/* Payment Entry & Auto-Generated Receipt / Part-Payment Invoice Modal */}
+      {paymentModalApp && (
+        <TrainingPaymentDocumentModal
+          application={paymentModalApp}
+          initialRecord={paymentDocsByRef[paymentModalApp.applicationReference] || null}
+          onGenerated={(summary) =>
+            handlePaymentDocGenerated(paymentModalApp.applicationReference, summary)
+          }
+          onClose={() => setPaymentModalApp(null)}
+        />
+      )}
 
       {/* Confirmation Modal */}
       {showConfirmModal && selectedApp && (

@@ -210,16 +210,16 @@ export class CognitiveEngine {
       };
     }
 
-    // Scenario 3: Small fashion business asking which platform to use
+    // Scenario 3: Fashion design / tailoring business asking which platform to use
     if (
-      (q.includes("fashion") || q.includes("boutique") || q.includes("clothing")) &&
+      (q.includes("fashion") || q.includes("tailor") || q.includes("boutique") || q.includes("clothing")) &&
       (q.includes("which") || q.includes("platform") || q.includes("recommend") || q.includes("use") || q.includes("small"))
     ) {
       return {
         reply:
-          "For a fashion business or boutique, we recommend **Zakeem Business Suite**.\n\n### Why Zakeem Business Suite Fits Fashion Operations\n- **Fashion & Boutique Module:** Supports **size, colour, and style variants**, seasonal collections, and showroom POS checkout synced to inventory.\n- **Invoicing & Retail POS:** Fast counter checkout, branded receipts, and customer receivables tracking.\n\n### Published NGN Pricing\n- **Starter Plan (₦7,500 / mo):** Great for a single boutique (5 users, 1 location, 500 SKUs, Retail POS & Custom Templates).\n- **Growth Plan (₦9,500 / mo):** Ideal if you run multiple outlets (up to 5 locations, 5,000 SKUs, transfers & ZakkyAI analytics).\n- **Standalone Fashion Module:** **₦4,000 / mo** in the Custom Plan Builder.",
+          "For a fashion design house or tailoring business, we recommend **Zakeem Business Suite**.\n\n### Why Zakeem Business Suite Fits Fashion Design & Tailoring\n- **Client Measurements & Style Options:** Save full customer body measurements, chosen garment styles, embroidery/lining notes, and repeat-order profiles.\n- **Fabric Photo Uploads:** Attach fabric and reference style photos directly to every client order.\n- **Scheduling & Billing:** Track collection dates, fitting milestones, tentative delivery dates, deposits, and balance invoices.\n\n### Published NGN Pricing\n- **Starter Plan (₦7,500 / mo):** Great for a single studio (5 users, 1 location, invoicing & POS).\n- **Growth Plan (₦9,500 / mo):** Ideal for multi-branch fashion houses (up to 5 locations, transfers & ZakkyAI analytics).\n- **Standalone Fashion Design & Tailoring Module:** **₦4,000 / mo** in the Custom Plan Builder.",
         actions: [
-          { label: "Fashion Module Details", href: "/products/business-suite#module-fashion" },
+          { label: "Fashion & Tailoring Module", href: "/products/business-suite#module-fashion" },
           { label: "View NGN Plans", href: "/pricing" },
           { label: "Request a Demo", href: "/request-demo?product=business-suite" },
         ],

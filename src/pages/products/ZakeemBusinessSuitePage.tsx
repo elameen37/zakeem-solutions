@@ -137,24 +137,24 @@ const SUITE_MODULES: SuiteModule[] = [
   {
     id: "fashion",
     number: "05",
-    title: "Fashion Business Management",
+    title: "Fashion Business Management (Design & Tailoring)",
     availability: "Industry Module",
     icon: Shirt,
     problem:
-      "Generic inventory tools fail to handle size, color, style, and seasonal collection variants cleanly across boutiques.",
+      "Paper measurement notebooks, scattered WhatsApp fabric photos, and missed fitting or collection dates cause costly tailoring errors and unhappy clients.",
     summary:
-      "Organize clothing lines, accessories, and footwear with variant-ready SKU tracking and boutique POS sales.",
+      "Organize bespoke tailoring and fashion design orders end-to-end — from customer body measurements and style/design preferences to fabric photo uploads, fitting milestones, and tentative delivery schedules.",
     capabilities: [
-      "Variant modeling for size, color, style, and collection attributes",
-      "Seasonal catalog organization across retail showrooms and storage",
-      "Boutique POS checkout connected directly to per-variant stock balances",
-      "Visibility into fast-moving styles and replenishment needs",
+      "Detailed customer measurement profiles with history for repeat orders and alterations",
+      "Style selection & custom fashion design options (garment type, cut, embroidery, lining & trims)",
+      "Fabric photo and style inspiration uploads linked directly to each client job card",
+      "Collection date, fitting checkpoint, and tentative delivery date tracking with deposit & balance billing",
     ],
-    visualTag: "Illustrative Apparel Matrix",
+    visualTag: "Illustrative Tailoring Job Card",
     visualRows: [
-      { label: "Variant Matrix", value: "Size × Color × Style" },
-      { label: "Collections", value: "Seasonal & Core Lines" },
-      { label: "Retail Flow", value: "Showroom POS & Stock Sync" },
+      { label: "Client Spec", value: "Measurements & Design Options" },
+      { label: "Order Media", value: "Fabric & Style Reference Photos" },
+      { label: "Schedule", value: "Collection & Tentative Delivery" },
     ],
   },
   {
@@ -248,9 +248,9 @@ const TARGET_BUSINESSES = [
     icon: UtensilsCrossed,
   },
   {
-    title: "Fashion Businesses & Boutiques",
+    title: "Fashion Designers, Tailors & Ateliers",
     description:
-      "Clothing brands, fashion houses, boutiques, and apparel wholesalers managing size/color variants and showroom sales.",
+      "Bespoke tailors, couture houses, and ready-to-wear studios managing client measurements, design styles, fabric photos, fittings, and delivery dates.",
     icon: Shirt,
   },
   {

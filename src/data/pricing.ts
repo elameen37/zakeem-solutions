@@ -1058,14 +1058,14 @@ export const STACK_MODULES: StackModule[] = [
   },
   {
     id: "stack-bs-fashion",
-    name: "Business Suite: Fashion & Boutique Operations",
+    name: "Business Suite: Fashion Design & Tailoring",
     category: "Business Suite",
-    tagline: "Size, color & style variant matrices, seasonal collections & showroom POS sync",
+    tagline: "Client measurements, style & design options, fabric photo uploads, fittings & delivery dates",
     hasPrice: true,
     monthlyPrice: 4000,
     statusBadge: "Standalone Module",
     statusType: "approved",
-    description: "Apparel & footwear inventory control built for clothing brands and boutiques."
+    description: "End-to-end bespoke tailoring & fashion atelier order management with deposit/balance tracking."
   },
   {
     id: "stack-bs-ai-api",

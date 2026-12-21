@@ -96,11 +96,11 @@ export const ZAKKY_PROMPT_CATEGORIES: ZakkyPromptCategory[] = [
     id: "fashion-boutique",
     label: "Fashion & Boutique",
     shortLabel: "Fashion",
-    description: "Size, colour & style variant matrices, collections & boutique POS.",
+    description: "Client measurements, style & design options, fabric photo uploads, fittings & delivery dates.",
     prompts: [
-      "Can I manage clothing sizes and colour variants?",
-      "How can a fashion business manage inventory?",
-      "Can I manage boutique sales and products?",
+      "How does the fashion design and tailoring module work?",
+      "Can clients record measurements and upload fabric photos?",
+      "Can I track collection dates, fittings, and tentative delivery dates?",
     ],
   },
   {

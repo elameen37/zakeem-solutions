@@ -63,7 +63,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
       "Invoicing, Sales & Point of Sale (POS) Workflows",
       "Manufacturing Management & Production Tracking",
       "Restaurant Management & Order Operations",
-      "Fashion Business Management (Sizes, Variants & Collections)",
+      "Fashion Business Management (Measurements, Styles, Fabric Photos & Delivery Dates)",
       "Business Reporting, Valuation & Operational Analytics",
       "Multi-User, Role-Based Access & Branch Management",
       "ZakkyAI Business Intelligence & Assisted Workflows",

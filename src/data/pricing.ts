@@ -633,7 +633,7 @@ export const STANDALONE_PRODUCTS: StandaloneProductItem[] = [
     name: "Zakeem Business Suite",
     category: "operations",
     categoryLabel: "Flagship Business Operations",
-    tagline: "All-in-One Inventory, Invoicing, POS, Manufacturing, Restaurant & Fashion Platform",
+    tagline: "All-in-One Inventory, Invoicing, POS, Manufacturing, Restaurant, Fashion, Pharmacy, Rentals & Salon Platform",
     valueProposition: "Run inventory, POS, invoicing, multi-warehouse stock, manufacturing, and ZakkyAI analytics from one unified platform.",
     lifecycleStatus: "Available",
     lifecycleBadge: "Flagship Starter Platform",
@@ -1066,6 +1066,39 @@ export const STACK_MODULES: StackModule[] = [
     statusBadge: "Standalone Module",
     statusType: "approved",
     description: "End-to-end bespoke tailoring & fashion atelier order management with deposit/balance tracking."
+  },
+  {
+    id: "stack-bs-pharmacy",
+    name: "Business Suite: Pharmacy & Dispensing",
+    category: "Business Suite",
+    tagline: "FEFO expiry control, batch/lot traceability, prescription logs, pack/unit splits & counter POS",
+    hasPrice: true,
+    monthlyPrice: 4000,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Retail pharmacy and chemist operations with near-expiry alerts and controlled dispensing records."
+  },
+  {
+    id: "stack-bs-rentals",
+    name: "Business Suite: Rentals & Asset Hire",
+    category: "Business Suite",
+    tagline: "Asset booking calendar, security deposits, check-out/return inspections & duration billing",
+    hasPrice: true,
+    monthlyPrice: 4000,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Conflict-free equipment, event, and vehicle rental management with damage and late-fee tracking."
+  },
+  {
+    id: "stack-bs-salon",
+    name: "Business Suite: Salon & Beauty Studio",
+    category: "Business Suite",
+    tagline: "Appointment booking, walk-in queues, stylist commissions, service menus & retail beauty POS",
+    hasPrice: true,
+    monthlyPrice: 4000,
+    statusBadge: "Standalone Module",
+    statusType: "approved",
+    description: "Complete hair salon, spa, and beauty studio workflow with staff commission and retail tracking."
   },
   {
     id: "stack-bs-ai-api",

@@ -7,6 +7,9 @@ import {
   Factory,
   UtensilsCrossed,
   Shirt,
+  Pill,
+  KeyRound,
+  Scissors,
   BarChart3,
   Building2,
   Sparkles,
@@ -26,6 +29,9 @@ type ModuleKey =
   | "manufacturing"
   | "restaurant"
   | "fashion"
+  | "pharmacy"
+  | "rentals"
+  | "salon"
   | "analytics"
   | "organization"
   | "zakkyai";
@@ -38,6 +44,9 @@ const MODULE_TABS: { id: ModuleKey; label: string; icon: React.ComponentType<{ c
   { id: "manufacturing", label: "Manufacturing", icon: Factory },
   { id: "restaurant", label: "Restaurants", icon: UtensilsCrossed },
   { id: "fashion", label: "Fashion & Tailoring", icon: Shirt },
+  { id: "pharmacy", label: "Pharmacy", icon: Pill },
+  { id: "rentals", label: "Rentals", icon: KeyRound },
+  { id: "salon", label: "Salon & Beauty", icon: Scissors },
   { id: "analytics", label: "Reports & Analytics", icon: BarChart3 },
   { id: "organization", label: "Branches & RBAC", icon: Building2 },
   { id: "zakkyai", label: "ZakkyAI", icon: Sparkles },
@@ -188,6 +197,63 @@ const MODULE_CONTENT: Record<
       { label: "Timeline", value: "Collection, Fitting & Delivery Dates" },
     ],
   },
+  pharmacy: {
+    badge: "Industry Module",
+    headline: "Pharmacy & Dispensing Operations",
+    tagline: "FEFO expiry control, batch/lot traceability, prescription dispensing, and counter POS",
+    description:
+      "Built for retail pharmacies, community chemists, and multi-branch pharmaceutical stores. Enforce strict First-Expired-First-Out (FEFO) stock dispatch, track drug batches and expiry alerts, manage prescription refills, and run fast counter POS checkout.",
+    capabilities: [
+      "FEFO batch & expiry governance with proactive near-expiry and expired-stock blocks",
+      "Prescription & dispensing records linked to patient profiles and dosage notes",
+      "Multi-unit pack-to-blister/tablet conversion and controlled stock reconciliation",
+      "Fast pharmacy counter POS, supplier restocking, and regulatory audit trails",
+    ],
+    summaryLabel: "Illustrative Pharmacy Control",
+    summaryItems: [
+      { label: "Expiry Safety", value: "FEFO & Near-Expiry Alerts" },
+      { label: "Dispensing", value: "Prescriptions & Pack/Unit Splits" },
+      { label: "Traceability", value: "Batch Lot & Audit Ledger" },
+    ],
+  },
+  rentals: {
+    badge: "Industry Module",
+    headline: "Rentals & Asset Hire Management",
+    tagline: "Booking calendars, asset availability, security deposits, check-out/return inspections, and billing",
+    description:
+      "Designed for equipment hire firms, event rental companies, car/fleet rentals, and tool leasing businesses. Prevent double-bookings with real-time asset availability calendars, track item condition on dispatch and return, and automate rental invoices and refundable deposits.",
+    capabilities: [
+      "Serialized asset catalog with live availability, maintenance status, and booking calendar",
+      "Check-out and return condition checklists with damage/late-return fee calculation",
+      "Security deposit tracking, partial payments, and flexible daily/weekly/monthly billing",
+      "Overdue return alerts and asset utilization reporting across branches",
+    ],
+    summaryLabel: "Illustrative Rental Workflow",
+    summaryItems: [
+      { label: "Scheduling", value: "Conflict-Free Booking Calendar" },
+      { label: "Asset Control", value: "Dispatch & Return Inspections" },
+      { label: "Billing", value: "Deposits, Duration & Late Fees" },
+    ],
+  },
+  salon: {
+    badge: "Industry Module",
+    headline: "Salon, Spa & Beauty Studio Operations",
+    tagline: "Appointment booking, stylist commissions, service menus, retail products, and client history",
+    description:
+      "Tailored for hair salons, barbershops, spas, and beauty studios. Manage client appointments and walk-in queues, assign stylists or therapists, track service commissions, sell retail beauty products alongside treatments, and retain client preferences.",
+    capabilities: [
+      "Appointment scheduling, walk-in queue management, and chair/stylist assignment",
+      "Service menu catalog with duration, pricing, add-on treatments, and combo packages",
+      "Retail beauty product POS paired with back-bar consumable stock tracking",
+      "Automated staff commission tracking, client visit history, and repeat booking visibility",
+    ],
+    summaryLabel: "Illustrative Salon Studio",
+    summaryItems: [
+      { label: "Bookings", value: "Appointments & Walk-In Queue" },
+      { label: "Team", value: "Stylist Schedules & Commissions" },
+      { label: "Commerce", value: "Services + Retail Beauty POS" },
+    ],
+  },
   analytics: {
     badge: "Platform Intelligence",
     headline: "Reports & Analytics Suite",
@@ -267,7 +333,7 @@ export const ZakeemBusinessSuiteHighlight: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <Badge variant="neon">Flagship Starter Platform</Badge>
               <span className="text-xs font-mono text-slate-300">
-                10+ Integrated Business Modules
+                13+ Integrated Business Modules
               </span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
@@ -277,7 +343,7 @@ export const ZakeemBusinessSuiteHighlight: React.FC = () => {
               One powerful platform to manage, operate, and grow your business.
             </p>
             <p className="mt-3 text-sm md:text-base text-slate-300 max-w-2xl leading-relaxed">
-              From inventory and sales to manufacturing, restaurants, and fashion operations, Zakeem Business Suite brings essential business workflows together in one intelligent management platform.
+              From inventory and sales to manufacturing, restaurants, fashion, pharmacy, rentals, and salon &amp; beauty operations, Zakeem Business Suite brings essential business workflows together in one intelligent management platform.
             </p>
           </div>
 

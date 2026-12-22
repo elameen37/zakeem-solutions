@@ -558,7 +558,7 @@ export const RequestDemoPage: React.FC = () => {
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
                     Launch an interactive 24-hour sandbox of{" "}
-                    <strong className="text-white">Zakeem Business Suite</strong> immediately — explore inventory, invoicing, POS, manufacturing, restaurants, fashion, and analytics at your own pace.
+                    <strong className="text-white">Zakeem Business Suite</strong> immediately — explore inventory, invoicing, POS, manufacturing, restaurants, fashion, pharmacy, rentals, salon &amp; beauty, and analytics at your own pace.
                   </p>
                 </div>
 

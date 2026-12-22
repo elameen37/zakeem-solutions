@@ -7,6 +7,9 @@ import {
   Factory,
   UtensilsCrossed,
   Shirt,
+  Pill,
+  KeyRound,
+  Scissors,
   BarChart3,
   Sparkles,
   Building2,
@@ -206,8 +209,77 @@ const SUITE_MODULES: SuiteModule[] = [
     ],
   },
   {
-    id: "reporting",
+    id: "pharmacy",
     number: "08",
+    title: "Pharmacy & Dispensing Management",
+    availability: "Industry Module",
+    icon: Pill,
+    problem:
+      "Expired drug write-offs, untracked batch lots, manual unit-to-pack conversions, and disconnected dispensing counters create compliance and margin risks.",
+    summary:
+      "Run retail pharmacies and multi-branch chemists with FEFO expiry enforcement, batch traceability, prescription dispensing logs, pack-to-unit conversions, and counter POS.",
+    capabilities: [
+      "FEFO batch & expiry control with near-expiry alerts and automated expired-stock blocks",
+      "Prescription dispensing records, dosage notes, and repeat patient history",
+      "Multi-unit pack, carton, blister, and tablet conversion tied directly to stock balances",
+      "Fast pharmacy counter POS, supplier restock orders, and traceable batch audit logs",
+    ],
+    visualTag: "Illustrative Pharmacy Operations",
+    visualRows: [
+      { label: "Expiry Control", value: "FEFO & Near-Expiry Alerts" },
+      { label: "Dispensing", value: "Prescriptions & Pack/Unit Splits" },
+      { label: "Compliance", value: "Batch Lot & Audit History" },
+    ],
+  },
+  {
+    id: "rentals",
+    number: "09",
+    title: "Rentals & Asset Hire Management",
+    availability: "Industry Module",
+    icon: KeyRound,
+    problem:
+      "Spreadsheet booking logs lead to double-booked equipment, uncollected security deposits, missed returns, and untracked damage charges.",
+    summary:
+      "Coordinate equipment, event, tool, and vehicle hire from reservation to return — with live availability calendars, condition checklists, deposit tracking, and automated rental invoicing.",
+    capabilities: [
+      "Serialized asset & equipment inventory with conflict-free booking calendar",
+      "Check-out and return condition inspections with damage and late-fee billing",
+      "Refundable security deposit ledger and flexible daily, weekly, or monthly rate tiers",
+      "Overdue return notifications, maintenance scheduling, and asset utilization reports",
+    ],
+    visualTag: "Illustrative Rental Order",
+    visualRows: [
+      { label: "Availability", value: "Conflict-Free Asset Calendar" },
+      { label: "Handover", value: "Dispatch & Return Checklists" },
+      { label: "Settlement", value: "Deposits, Rates & Late Fees" },
+    ],
+  },
+  {
+    id: "salon",
+    number: "10",
+    title: "Salon, Spa & Beauty Studio Management",
+    availability: "Industry Module",
+    icon: Scissors,
+    problem:
+      "Paper appointment books, manual stylist commission calculations, and untracked retail/back-bar beauty products slow down front-desk checkout and erode studio profitability.",
+    summary:
+      "Manage salon and spa appointments, walk-in queues, service catalogs, stylist commissions, and retail beauty product sales in one connected workspace.",
+    capabilities: [
+      "Appointment calendar, walk-in queue tracking, and stylist/therapist chair assignment",
+      "Service menu management with duration, pricing, add-ons, and beauty packages",
+      "Combined service + retail product POS checkout with back-bar consumable tracking",
+      "Automated staff commission summaries, client preference notes, and repeat visit history",
+    ],
+    visualTag: "Illustrative Salon Studio",
+    visualRows: [
+      { label: "Bookings", value: "Appointments & Walk-In Queue" },
+      { label: "Staff", value: "Stylist Roster & Commissions" },
+      { label: "Checkout", value: "Services + Retail Beauty POS" },
+    ],
+  },
+  {
+    id: "reporting",
+    number: "11",
     title: "Reports & Analytics (Business Reporting)",
     availability: "Core Module",
     icon: BarChart3,
@@ -230,7 +302,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "zakkyai",
-    number: "09",
+    number: "12",
     title: "ZakkyAI Business Intelligence & Assistance",
     availability: "Assisted Intelligence & Roadmap",
     icon: Sparkles,
@@ -253,7 +325,7 @@ const SUITE_MODULES: SuiteModule[] = [
   },
   {
     id: "org-rbac",
-    number: "10",
+    number: "13",
     title: "Organization, Branch, Multi-User & Role-Based Access",
     availability: "Platform Foundation",
     icon: Building2,
@@ -302,6 +374,24 @@ const TARGET_BUSINESSES = [
     icon: Shirt,
   },
   {
+    title: "Pharmacies & Community Chemists",
+    description:
+      "Retail pharmacies and multi-branch pharmaceutical stores requiring FEFO expiry control, batch traceability, pack-to-unit conversions, and fast counter POS.",
+    icon: Pill,
+  },
+  {
+    title: "Equipment, Event & Fleet Rentals",
+    description:
+      "Rental companies hiring out generators, event canopies/AV gear, vehicles, or construction tools with booking calendars, deposits, and return checklists.",
+    icon: KeyRound,
+  },
+  {
+    title: "Salons, Spas & Beauty Studios",
+    description:
+      "Hair salons, barbershops, spas, and aesthetic studios coordinating appointments, stylist commissions, treatment menus, and retail beauty inventory.",
+    icon: Scissors,
+  },
+  {
     title: "Growing Multi-Branch Operations",
     description:
       "Expanding SMEs operating across multiple stores, depots, or cities that need centralized visibility and role-based team controls.",
@@ -344,7 +434,7 @@ const BUSINESS_SUITE_SCHEMA = {
   operatingSystem: "Web",
   url: "https://www.zakeemsolutions.com/products/business-suite",
   description:
-    "All-in-one business management platform covering inventory management, invoicing and sales, POS, manufacturing, restaurant operations, fashion business workflows, reporting, multi-branch access control, and ZakkyAI assistance.",
+    "All-in-one business management platform covering inventory management, invoicing and sales, POS, manufacturing, restaurant operations, fashion business workflows, pharmacy, rentals, salon & beauty, reporting, multi-branch access control, and ZakkyAI assistance.",
   publisher: {
     "@type": "Organization",
     name: "Zakeem Solutions",
@@ -370,7 +460,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
     <>
       <SEO
         title="Zakeem Business Suite | All-in-One Business Management Platform"
-        description="One powerful platform to manage inventory, invoicing, POS, manufacturing, restaurants, fashion operations, business reporting, multi-branch teams, and ZakkyAI assistance."
+        description="One powerful platform to manage inventory, invoicing, POS, manufacturing, restaurants, fashion, pharmacy, rentals, salon & beauty operations, business reporting, multi-branch teams, and ZakkyAI assistance."
         canonical="https://www.zakeemsolutions.com/products/business-suite"
         schema={BUSINESS_SUITE_SCHEMA}
       />
@@ -401,7 +491,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
               </p>
 
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                From inventory and sales to manufacturing, restaurants, and fashion operations, Zakeem Business Suite brings essential business workflows together in one intelligent management platform — backed by multi-branch organization control, role-based access, reporting, and ZakkyAI assistance.
+                From inventory and sales to manufacturing, restaurants, fashion, pharmacy, rentals, and salon &amp; beauty operations, Zakeem Business Suite brings essential business workflows together in one intelligent management platform — backed by multi-branch organization control, role-based access, reporting, and ZakkyAI assistance.
               </p>
 
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
@@ -427,7 +517,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
                 <div>
-                  <p className="text-lg sm:text-xl font-bold text-white">10+ Modules</p>
+                  <p className="text-lg sm:text-xl font-bold text-white">13+ Modules</p>
                   <p className="text-[11px] font-mono text-slate-400">Unified Architecture</p>
                 </div>
                 <div>
@@ -508,11 +598,13 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
                 {selectedPreview === "modules" && (
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
                     {[
-                      { label: "Inventory & Stock", tag: "Core" },
-                      { label: "Invoicing & POS", tag: "Core" },
+                      { label: "Inventory & POS", tag: "Core" },
                       { label: "Manufacturing", tag: "Industry" },
                       { label: "Restaurants", tag: "Industry" },
-                      { label: "Fashion & Apparel", tag: "Industry" },
+                      { label: "Fashion & Tailoring", tag: "Industry" },
+                      { label: "Pharmacy", tag: "Industry" },
+                      { label: "Rentals", tag: "Industry" },
+                      { label: "Salon & Beauty", tag: "Industry" },
                       { label: "ZakkyAI Assist", tag: "Intelligence" },
                     ].map((m) => (
                       <div
@@ -584,7 +676,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
                 Vertical Industry Readiness
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Dedicated operational modules support manufacturing workflows, restaurant service operations, and fashion/apparel variant catalogs without forcing awkward workarounds.
+                Dedicated operational modules support manufacturing, restaurants, fashion &amp; tailoring, pharmacy dispensing, asset rentals, and salon &amp; beauty studios without forcing awkward workarounds.
               </p>
             </div>
 
@@ -608,9 +700,9 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 max-w-7xl">
           <SectionHeader
             badge="Platform Modules"
-            title="10+ Integrated Modules."
+            title="13+ Integrated Modules."
             highlightedWord="One Cohesive Suite."
-            description="Every module in Zakeem Business Suite is structured around real operational problems — spanning sales, warehouse & operations, purchase & supply chain, reports & analytics, industry modules, and ZakkyAI assistance."
+            description="Every module in Zakeem Business Suite is structured around real operational problems — spanning sales, warehouse & operations, purchase & supply chain, reports & analytics, six industry verticals (Manufacturing, Restaurants, Fashion & Tailoring, Pharmacy, Rentals, Salon & Beauty), and ZakkyAI assistance."
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-10">
@@ -796,7 +888,7 @@ export const ZakeemBusinessSuitePage: React.FC = () => {
               Ready to Unify Your Business Operations?
             </h2>
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Schedule a guided walkthrough with our solutions team to see how Zakeem Business Suite fits your inventory, invoicing, POS, manufacturing, restaurant, or fashion workflows. Start on Starter (₦7,500/mo), Growth (₦9,500/mo), or Enterprise (₦11,000/mo).
+              Schedule a guided walkthrough with our solutions team to see how Zakeem Business Suite fits your inventory, invoicing, POS, manufacturing, restaurant, fashion, pharmacy, rental, or salon &amp; beauty workflows. Start on Starter (₦7,500/mo), Growth (₦9,500/mo), or Enterprise (₦11,000/mo).
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
               <Button

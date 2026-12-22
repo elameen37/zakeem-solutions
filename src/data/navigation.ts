@@ -73,7 +73,7 @@ export const MAIN_NAVIGATION: NavItem[] = [
       {
         label: "Zakeem Business Suite",
         href: "/products/business-suite",
-        description: "All-in-one business platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, and ZakkyAI.",
+        description: "All-in-one business platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, pharmacy, rentals, salon & beauty, and ZakkyAI.",
         icon: "Boxes",
         badge: "Flagship"
       },

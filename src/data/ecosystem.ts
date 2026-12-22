@@ -49,15 +49,15 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     slug: "business-suite",
     tagline: "One powerful platform to manage, operate, and grow your business",
     description:
-      "A unified business management platform bringing together inventory management, invoicing and sales, point of sale (POS), manufacturing, restaurant operations, fashion business workflows, reporting, multi-branch access control, and ZakkyAI assistance.",
+      "A unified business management platform bringing together inventory management, invoicing and sales, point of sale (POS), manufacturing, restaurant operations, fashion & tailoring, pharmacy, rentals, salon & beauty workflows, reporting, multi-branch access control, and ZakkyAI assistance.",
     shortDescription:
-      "All-in-one business operations platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, analytics, and multi-branch teams.",
+      "All-in-one business operations platform for inventory, invoicing, POS, manufacturing, restaurants, fashion, pharmacy, rentals, salon & beauty, analytics, and multi-branch teams.",
     longDescription:
-      "Zakeem Business Suite is the primary flagship starter application in the Zakeem Solutions product portfolio. Engineered for Nigerian and pan-African enterprises, it connects inventory control, invoicing and POS, production workflows, restaurant and fashion operations, multi-branch organization management, role-based access, and ZakkyAI business assistance in one cohesive platform.",
+      "Zakeem Business Suite is the primary flagship starter application in the Zakeem Solutions product portfolio. Engineered for Nigerian and pan-African enterprises, it connects inventory control, invoicing and POS, production workflows, restaurant, fashion, pharmacy, rentals, and salon & beauty operations, multi-branch organization management, role-based access, and ZakkyAI business assistance in one cohesive platform.",
     primaryValueProp:
-      "Unify inventory, sales, POS, manufacturing, hospitality, fashion, and multi-branch reporting in one intelligent platform.",
+      "Unify inventory, sales, POS, manufacturing, hospitality, fashion, pharmacy, rentals, salon & beauty, and multi-branch reporting in one intelligent platform.",
     targetAudience:
-      "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and apparel brands, and multi-branch SMEs.",
+      "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and ateliers, pharmacies and chemists, equipment/event rental firms, salons and beauty studios, and multi-branch SMEs.",
     capabilities: [
       "Inventory Management & SKU Catalog Control",
       "Sales, Invoicing, Fulfillments & Point of Sale (POS)",
@@ -66,6 +66,9 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
       "Manufacturing Management & Production Tracking",
       "Restaurant Management & Order Operations",
       "Fashion Business Management (Measurements, Styles, Fabric Photos & Delivery Dates)",
+      "Pharmacy & Dispensing Management (FEFO Expiry, Prescriptions & Batch Traceability)",
+      "Rentals & Asset Hire Management (Booking Calendar, Deposits & Return Inspections)",
+      "Salon, Spa & Beauty Studio Management (Appointments, Commissions & Retail POS)",
       "Reports & Analytics (Valuation, Sales, Receivables & CSV Exports)",
       "Multi-User, Role-Based Access & Branch Management",
       "ZakkyAI Business Intelligence & Assisted Workflows",
@@ -81,20 +84,20 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     ctaText: "Explore Zakeem Business Suite",
     ctaDestination: "/products/business-suite",
     stats: [
-      { label: "Core Modules", value: "10+" },
+      { label: "Core Modules", value: "13+" },
       { label: "Operations", value: "Multi-Branch" },
       { label: "Currency", value: "NGN / USD" },
     ],
     highlights: [
       "Inventory Control, Invoicing & Point of Sale (POS)",
-      "Dedicated Modules for Manufacturing, Restaurants & Fashion",
+      "Dedicated Modules for Manufacturing, Restaurants, Fashion, Pharmacy, Rentals & Salon",
       "Multi-Branch Organization & Role-Based Access Control",
       "Operational Reporting, Receivables & Analytics",
       "Integrated ZakkyAI Business Assistance Architecture",
     ],
     seoTitle: "Zakeem Business Suite | All-in-One Business Management Platform",
     seoDescription:
-      "One powerful platform to manage inventory, invoicing, POS, manufacturing, restaurants, fashion operations, reporting, multi-branch teams, and ZakkyAI assistance.",
+      "One powerful platform to manage inventory, invoicing, POS, manufacturing, restaurants, fashion, pharmacy, rentals, salon & beauty operations, reporting, multi-branch teams, and ZakkyAI assistance.",
   },
 
   // 2. Zakeem Realty ERP (Available)

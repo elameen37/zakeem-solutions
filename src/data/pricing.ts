@@ -1091,14 +1091,14 @@ export const STACK_MODULES: StackModule[] = [
   },
   {
     id: "stack-bs-salon",
-    name: "Business Suite: Salon & Beauty Studio",
+    name: "Business Suite: Salon, Barbershop & Beauty Studio",
     category: "Business Suite",
-    tagline: "Appointment booking, walk-in queues, stylist commissions, service menus & retail beauty POS",
+    tagline: "Appointment booking, walk-in queues, barber & stylist commissions, service menus & retail POS",
     hasPrice: true,
     monthlyPrice: 4000,
     statusBadge: "Standalone Module",
     statusType: "approved",
-    description: "Complete hair salon, spa, and beauty studio workflow with staff commission and retail tracking."
+    description: "Complete hair salon, barbershop, spa, and beauty studio workflow with staff commission and retail tracking."
   },
   {
     id: "stack-bs-ai-api",

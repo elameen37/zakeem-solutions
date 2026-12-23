@@ -57,7 +57,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
     primaryValueProp:
       "Unify inventory, sales, POS, manufacturing, hospitality, fashion, pharmacy, rentals, salon & beauty, and multi-branch reporting in one intelligent platform.",
     targetAudience:
-      "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and ateliers, pharmacies and chemists, equipment/event rental firms, salons and beauty studios, and multi-branch SMEs.",
+      "Retail and wholesale businesses, manufacturers, restaurants and food-service operators, fashion boutiques and ateliers, pharmacies and chemists, equipment/event rental firms, salons, barbershops and beauty studios, and multi-branch SMEs.",
     capabilities: [
       "Inventory Management & SKU Catalog Control",
       "Sales, Invoicing, Fulfillments & Point of Sale (POS)",
@@ -68,7 +68,7 @@ export const ZAKEEM_APPLICATIONS: ZakeemApplication[] = [
       "Fashion Business Management (Measurements, Styles, Fabric Photos & Delivery Dates)",
       "Pharmacy & Dispensing Management (FEFO Expiry, Prescriptions & Batch Traceability)",
       "Rentals & Asset Hire Management (Booking Calendar, Deposits & Return Inspections)",
-      "Salon, Spa & Beauty Studio Management (Appointments, Commissions & Retail POS)",
+      "Salon, Barbershop, Spa & Beauty Studio Management (Appointments, Barber/Stylist Commissions & Retail POS)",
       "Reports & Analytics (Valuation, Sales, Receivables & CSV Exports)",
       "Multi-User, Role-Based Access & Branch Management",
       "ZakkyAI Business Intelligence & Assisted Workflows",

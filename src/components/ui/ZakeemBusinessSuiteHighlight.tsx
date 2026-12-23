@@ -237,21 +237,21 @@ const MODULE_CONTENT: Record<
   },
   salon: {
     badge: "Industry Module",
-    headline: "Salon, Spa & Beauty Studio Operations",
-    tagline: "Appointment booking, stylist commissions, service menus, retail products, and client history",
+    headline: "Salon, Barbershop, Spa & Beauty Studio Operations",
+    tagline: "Appointment booking, walk-in queues, barber & stylist commissions, service menus, and retail POS",
     description:
-      "Tailored for hair salons, barbershops, spas, and beauty studios. Manage client appointments and walk-in queues, assign stylists or therapists, track service commissions, sell retail beauty products alongside treatments, and retain client preferences.",
+      "Tailored for hair salons, barbershops, spas, and beauty studios. Manage client appointments and walk-in queues, assign barbers, stylists, or therapists to chairs, track service commissions, sell retail grooming and beauty products alongside treatments, and retain client preferences.",
     capabilities: [
-      "Appointment scheduling, walk-in queue management, and chair/stylist assignment",
-      "Service menu catalog with duration, pricing, add-on treatments, and combo packages",
-      "Retail beauty product POS paired with back-bar consumable stock tracking",
-      "Automated staff commission tracking, client visit history, and repeat booking visibility",
+      "Appointment scheduling, walk-in queue management, and barber/stylist chair assignment",
+      "Service menu catalog with duration, pricing, add-on treatments, grooming cuts, and combo packages",
+      "Retail grooming & beauty product POS paired with back-bar consumable stock tracking",
+      "Automated barber & staff commission tracking, client visit history, and repeat booking visibility",
     ],
-    summaryLabel: "Illustrative Salon Studio",
+    summaryLabel: "Illustrative Salon & Barbershop",
     summaryItems: [
       { label: "Bookings", value: "Appointments & Walk-In Queue" },
-      { label: "Team", value: "Stylist Schedules & Commissions" },
-      { label: "Commerce", value: "Services + Retail Beauty POS" },
+      { label: "Team", value: "Barber & Stylist Commissions" },
+      { label: "Commerce", value: "Services + Retail Grooming POS" },
     ],
   },
   analytics: {

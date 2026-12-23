@@ -257,24 +257,24 @@ const SUITE_MODULES: SuiteModule[] = [
   {
     id: "salon",
     number: "10",
-    title: "Salon, Spa & Beauty Studio Management",
+    title: "Salon, Barbershop, Spa & Beauty Studio Management",
     availability: "Industry Module",
     icon: Scissors,
     problem:
-      "Paper appointment books, manual stylist commission calculations, and untracked retail/back-bar beauty products slow down front-desk checkout and erode studio profitability.",
+      "Paper appointment books, manual barber and stylist commission calculations, and untracked retail/back-bar grooming and beauty products slow down front-desk checkout and erode studio profitability.",
     summary:
-      "Manage salon and spa appointments, walk-in queues, service catalogs, stylist commissions, and retail beauty product sales in one connected workspace.",
+      "Manage salon, barbershop, and spa appointments, walk-in queues, service catalogs, barber & stylist commissions, and retail grooming/beauty product sales in one connected workspace.",
     capabilities: [
-      "Appointment calendar, walk-in queue tracking, and stylist/therapist chair assignment",
-      "Service menu management with duration, pricing, add-ons, and beauty packages",
-      "Combined service + retail product POS checkout with back-bar consumable tracking",
-      "Automated staff commission summaries, client preference notes, and repeat visit history",
+      "Appointment calendar, walk-in queue tracking, and barber/stylist/therapist chair assignment",
+      "Service menu management with duration, pricing, grooming cuts, add-ons, and beauty packages",
+      "Combined service + retail grooming/beauty product POS checkout with back-bar consumable tracking",
+      "Automated barber & staff commission summaries, client preference notes, and repeat visit history",
     ],
-    visualTag: "Illustrative Salon Studio",
+    visualTag: "Illustrative Salon & Barbershop",
     visualRows: [
       { label: "Bookings", value: "Appointments & Walk-In Queue" },
-      { label: "Staff", value: "Stylist Roster & Commissions" },
-      { label: "Checkout", value: "Services + Retail Beauty POS" },
+      { label: "Staff", value: "Barber & Stylist Commissions" },
+      { label: "Checkout", value: "Services + Retail Grooming POS" },
     ],
   },
   {
@@ -386,9 +386,9 @@ const TARGET_BUSINESSES = [
     icon: KeyRound,
   },
   {
-    title: "Salons, Spas & Beauty Studios",
+    title: "Salons, Barbershops, Spas & Beauty Studios",
     description:
-      "Hair salons, barbershops, spas, and aesthetic studios coordinating appointments, stylist commissions, treatment menus, and retail beauty inventory.",
+      "Hair salons, barbershops, spas, and aesthetic studios coordinating appointments, walk-in queues, barber & stylist commissions, treatment menus, and retail grooming/beauty inventory.",
     icon: Scissors,
   },
   {
